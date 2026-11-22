@@ -115,7 +115,7 @@ await test('full conversation: menu → service → questions → confirm → ha
   assert.match(bodyOf(out[0]), /SD-\d{6}-[A-Z0-9]{4}/); assert.match(bodyOf(out[0]), /نفس المحادثة/); assert.match(bodyOf(out[0]), /متواجد الحين/);
   const idx = await ctx.env.BOT_KV.get('leads:index', 'json'); assert.equal(idx.length, 1);
   const lead = await ctx.env.BOT_KV.get(`lead:${idx[0]}`, 'json');
-  assert.equal(lead.name, 'عبدالرحمن محمد'); assert.equal(lead.serviceName, 'أتمتة البيانات وتحليلها'); assert.equal(lead.budget, '١٥ – ٤٠ ألف ريال');
+  assert.equal(lead.name, 'عبدالرحمن محمد'); assert.equal(lead.serviceName, 'أتمتة البيانات وتحليلها'); assert.equal(lead.budget, '٣٬٥٠٠ – ٥٬٠٠٠ ريال');
   // bot stays quiet while a human handles the chat
   out = await say(ctx, c, text('شكرًا')); assert.equal(out.length, 0);
   // ...unless the client asks for the menu
@@ -125,7 +125,7 @@ await test('full conversation: menu → service → questions → confirm → ha
 
 await test('website order message is recognised and skips the questions', async () => {
   const ctx = makeEnv(); const c = '966522222222';
-  const msg = 'طلب جديد من الموقع\nرقم الطلب: SD-261027-CTLD\nالاسم: أحمد\nالجهة: شركة الاختبار\nالقسم: للشركات والمؤسسات\nالخدمات: أتمتة البيانات وتحليلها\nالموعد: خلال شهر\nالميزانية: ٥ – ١٥ ألف ريال\nالتفاصيل: عندنا ٤٠ موظف ونبي تقارير أسبوعية';
+  const msg = 'طلب جديد من الموقع\nرقم الطلب: SD-261027-CTLD\nالاسم: أحمد\nالجهة: شركة الاختبار\nالقسم: للشركات والمؤسسات\nالخدمات: أتمتة البيانات وتحليلها\nالموعد: خلال شهر\nالميزانية: ٢٬٠٠٠ – ٣٬٥٠٠ ريال\nالتفاصيل: عندنا ٤٠ موظف ونبي تقارير أسبوعية';
   let out = await say(ctx, c, text(msg)); out.forEach(checkLimits);
   assert.equal(kind(out[0]), 'button'); assert.match(bodyOf(out[0]), /SD-261027-CTLD/); assert.match(bodyOf(out[0]), /كيف تحب/);
   out = await say(ctx, c, btn('pref_call'));
