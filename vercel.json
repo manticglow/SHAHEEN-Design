@@ -86,15 +86,6 @@
       ]
     },
     {
-      "source": "/lib/(.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    },
-    {
       "source": "/og/(.*)",
       "headers": [
         {
@@ -143,6 +134,26 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/lib/:path*",
+      "destination": "/_not-found",
+      "permanent": false
+    },
+    {
+      "source": "/package.json",
+      "destination": "/_not-found",
+      "permanent": false
+    },
+    {
+      "source": "/package-lock.json",
+      "destination": "/_not-found",
+      "permanent": false
+    },
+    {
+      "source": "/vercel.json",
+      "destination": "/_not-found",
+      "permanent": false
+    },
     {
       "source": "/:path*",
       "has": [

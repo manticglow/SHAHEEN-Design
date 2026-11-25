@@ -14,7 +14,9 @@ const srv = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(rows.has(k) ? [rows.get(k)] : []));
   }
   if (u.pathname === '/rest/v1/kv' && req.method === 'POST') {
-    assert.match(req.headers.prefer, /merge-duplicates/); const r = JSON.parse(body); rows.set(r.key, r); res.writeHead(201); return res.end();
+    const r = JSON.parse(body);
+    if (/ignore-duplicates/.test(req.headers.prefer || '')) { const had = rows.has(r.key); if (!had) rows.set(r.key, r); res.writeHead(201, { 'content-type': 'application/json' }); return res.end(JSON.stringify(had ? [] : [r])); } // kv.add الذري
+    assert.match(req.headers.prefer, /merge-duplicates/); rows.set(r.key, r); res.writeHead(201); return res.end();
   }
   if (u.pathname === '/rest/v1/kv' && req.method === 'DELETE') { res.writeHead(204); return res.end(); }
   const m = u.pathname.match(/^\/storage\/v1\/object\/media\/(.+)$/);
