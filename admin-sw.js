@@ -15,7 +15,8 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/admin';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    for (const c of cs) if (c.url.includes('/admin') && 'focus' in c) { c.postMessage({ type: 'refresh' }); return c.focus(); }
+    // التطبيق مفتوح: نفتح الطلب نفسه فيه بدل ما نرجعك للرئيسية
+    for (const c of cs) if (c.url.includes('/admin') && 'focus' in c) { c.postMessage({ type: 'refresh' }); if (url.includes('#')) c.postMessage({ type: 'open', hash: url.slice(url.indexOf('#')) }); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });
