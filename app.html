@@ -337,7 +337,7 @@
       sheet('<div class="stack" style="text-align:center"><h2>ادخل بالواتساب</h2>' +
         '<p class="small muted">' + (phone ? 'اضغط الزر، وأرسل الرسالة الجاهزة لبوت شاهين ديزاين من رقم حسابك، وبعدها اضغط "تأكيد الدخول".' : 'صوّر الرمز بكاميرا جوالك (الجوال اللي عليه رقم حسابك)، وأرسل الرسالة الجاهزة، وبعدها اضغط "تأكيد الدخول".') + '</p>' +
         (phone ? '' : '<div><div class="qrbox">' + qr(j.link) + '</div></div>') +
-        '<p class="ltr" style="font-size:22px;letter-spacing:.2em;font-weight:700">دخول ' + E(j.code) + '</p>' +
+        '<p style="font-size:22px;font-weight:700">دخول <bdi dir="ltr" style="letter-spacing:.2em">' + E(j.code) + '</bdi></p>' +
         '<a class="btn" href="' + E(j.link) + '" target="_blank" rel="noopener">' + ic('phone', 18) + 'افتح الواتساب</a>' +
         '<p id="walSt" class="small muted" role="status">ننتظر رسالتك…</p>' +
         '<button type="button" class="btn ghost" data-x="walClose">إلغاء</button></div>');

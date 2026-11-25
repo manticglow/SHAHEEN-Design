@@ -41,7 +41,7 @@ img,svg{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;background:none;border:0}
-:focus-visible{outline:2px solid var(--g);outline-offset:3px;border-radius:8px}
+:focus-visible{outline:2px solid var(--g2);outline-offset:3px;border-radius:8px}
 .wrap{max-width:1180px;margin:0 auto;padding-inline:22px}
 .mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;letter-spacing:0}
 .lnk{color:var(--link);display:inline-flex;align-items:center;gap:2px;min-height:24px}
@@ -146,7 +146,7 @@ button{cursor:pointer;background:none;border:0}
 .paddle svg{width:18px;height:18px}
 .paddle.next{left:18px}.paddle.prev{right:18px}
 .paddle.prev svg{transform:scaleX(-1)}
-.shelf-wrap:hover .paddle:not([disabled]){opacity:1}
+.shelf-wrap:hover .paddle:not([disabled]),.shelf-wrap:focus-within .paddle:not([disabled]),.paddle:focus-visible{opacity:1}
 .paddle[disabled]{pointer-events:none}
 
 /* hero product cards */
@@ -1432,6 +1432,15 @@ html.ld-skip #ld{display:none}
 </style>
 <style id="ux">/* أرقام الوثيقة والرموز اللاتينية ما تقلب ترتيب النقطة في الجملة العربية */
 [data-lic]{unicode-bidi:isolate}
+.subopt{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#FBF7EF,#F2E8D6);border:1px solid #E4D3B4;margin-bottom:6px}
+.subopt>div:first-child{flex:1;min-width:180px}.subopt .k{display:block;font-size:12px;font-weight:600;color:var(--g2)}.subopt b{display:block;font-size:20px;margin:2px 0}.subopt small{display:block;font-size:13px;color:var(--sub);line-height:1.6}
+.subopt .acts{display:flex;align-items:center;gap:14px}.subopt .lnk{font-size:14px;color:var(--g2)}
+.subor{margin:14px 0 6px;font-size:13px;color:var(--sub);font-weight:600}
+.gcard .price .mo{display:block;font-size:12px;color:var(--g2);font-weight:600;margin-top:2px}
+.eng :focus-visible,.cv.dark :focus-visible{outline-color:#CDA670}
+.store-head h1,.shelf-h h2,.eng h2,.final h2{text-wrap:balance}
+/* أزرار أكبر للمس على الجوال (٤٤ نقطة على الأقل) */
+@media (pointer:coarse){.btn.sm{min-height:44px}.chips button,.tabs button,[role=tab]{min-height:44px}}
 @media (max-width:560px){.fbar li+li::before{display:none}.fbar ul{gap:2px 16px}}
 /* زر ثابت على الجوال: استشارة مجانية + واتساب، يطلع بعد أول شاشة ويختفي عند الخاتمة */
 .mcta{display:none}
@@ -1825,7 +1834,7 @@ body.mcta-pad footer{padding-bottom:80px}
 <div class="page-dim" id="dim"></div>
 <div class="mmenu" id="mmenu" aria-hidden="true"></div>
 
-<div class="ribbon"><span class="v"><svg aria-hidden="true"><use href="#i-shield"/></svg>مستقل موثّق بوثيقة العمل الحر <span class="mono" data-lic="id"></span>.</span> <a class="lnk" href="#license">تحقق من الوثيقة</a></div>
+<div class="ribbon"><span class="v"><svg aria-hidden="true"><use href="#i-shield"/></svg>مستقل موثّق بوثيقة العمل الحر <span class="mono" data-lic="id"></span></span> <a class="lnk" href="#license">تحقق من الوثيقة</a></div>
 
 <main id="main">
   <div class="wrap" id="store">
@@ -1843,7 +1852,7 @@ body.mcta-pad footer{padding-bottom:80px}
 
   <section class="shelf" aria-labelledby="diffH" style="padding-top:clamp(32px,4vw,56px)">
     <div class="wrap shelf-h"><h2 id="diffH">الفرق في شاهين. <span>ليش الناس تختارنا.</span></h2></div>
-    <div class="shelf-wrap"><button class="paddle prev" type="button" aria-label="السابق"><svg><use href="#i-chev"/></svg></button><div class="scroller" id="values"></div><button class="paddle next" type="button" aria-label="التالي"><svg><use href="#i-chev"/></svg></button></div>
+    <div class="shelf-wrap"><button class="paddle prev" type="button" aria-label="السابق"><svg><use href="#i-chev"/></svg></button><div class="scroller" id="values" tabindex="0" role="region" aria-label="ليش الناس تختارنا"></div><button class="paddle next" type="button" aria-label="التالي"><svg><use href="#i-chev"/></svg></button></div>
   </section>
 
   <section class="shelf" id="all" aria-labelledby="allH" style="padding-top:clamp(32px,4vw,56px)">
@@ -2244,7 +2253,7 @@ function renderGrid(now){ var g=$('grid'); g.textContent=''; var i=0;
     var v=el('div','vis'); v.appendChild(mock(p.mock)); v.addEventListener('click',function(){ openProduct(p.id,v); }); c.appendChild(v);
     var bd=el('div','bd'); var sw=el('div','swatches'); (p.sw||[]).forEach(function(col){ var i_=el('i'); i_.style.background=col; sw.appendChild(i_); }); var tg=el('div','tg'); tg.appendChild(sw); if(p.tag) tg.appendChild(el('span','new',p.tag)); bd.appendChild(tg);
     bd.appendChild(el('h3',null,p.full)); bd.appendChild(el('p',null,p.short));
-    var r=el('div','row'); var pr=el('div','price'); pr.appendChild(document.createTextNode('يبدأ من')); pr.appendChild(el('b',null,fmt(p.price)+' ر.س')); r.appendChild(pr);
+    var r=el('div','row'); var pr=el('div','price'); pr.appendChild(document.createTextNode('يبدأ من')); pr.appendChild(el('b',null,fmt(p.price)+' ر.س')); if(SUBS[p.id]) pr.appendChild(el('small','mo','أو '+fmt(SUBS[p.id][1])+' ر.س/شهر')); r.appendChild(pr);
     var b=el('button','btn ink sm','اختر'); b.type='button'; b.setAttribute('aria-label','اختر '+p.full); b.addEventListener('click',function(){ openProduct(p.id,b); }); r.appendChild(b); bd.appendChild(r); c.appendChild(bd);
     g.appendChild(c); observe(c); });
   var cu=el('article','gcard cust'+(now?'':' rv')); cu.dataset.k='custom'; cu.style.setProperty('--i',i%3); var f=icon('falcon'); f.setAttribute('class','f'); f.querySelector('use').setAttribute('fill','#CDA670'); cu.appendChild(f);
@@ -2261,13 +2270,17 @@ function fly(from){ if(RM) return; var t=$('bagBtn'), a=from.getBoundingClientRe
 
 // ── product page / configurator ──
 var cur=null, sel={tier:'t2',adds:{}};
+// الأنظمة الجاهزة لها اشتراك شهري (نفس أسعار المنصة في lib/saas/plans.js): المنتج ← [نوع النظام، السعر الشهري]
+var SUBS={ salon:['salon',149], menu:['cafe',149], hr:['hr',149], booking:['clinic',199], aftersales:['aftersales',499], links:['bio',39] };
 function openProduct(id,from){ var p=byId[id]; cur=p; sel={tier:'t2',adds:{}};
   $('ppBarName').textContent=p.name; $('ppCat').textContent=p.tag?p.tag+' · '+CATS[p.cat]:CATS[p.cat]; $('ppH').textContent=p.full; $('ppDesc').textContent=p.desc;
   var v=$('ppVis'); v.textContent=''; v.appendChild(mock(p.mock));
   var f=$('ppFeats'); f.textContent=''; p.feats.forEach(function(x){ var d=el('div'); d.appendChild(el('b',null,x[0])); d.appendChild(document.createTextNode(x[1])); f.appendChild(d); });
   var T=$('ppTiers'); T.textContent='';
+  var sb=SUBS[p.id]; if(sb){ var so=el('div','subopt'); var tx=el('div'); tx.appendChild(el('span','k','أو بالاشتراك الشهري')); tx.appendChild(el('b',null,fmt(sb[1])+' ر.س / شهر')); tx.appendChild(el('small',null,'يشتغل اليوم بنفس الهوية الجاهزة، بدون عقد، و٧ أيام استرجاع كامل.')); so.appendChild(tx);
+    var ac=el('div','acts'); var go=el('a','btn ink sm','اشترك الحين'); go.href='/app#start/'+sb[0]; ac.appendChild(go); var tr=el('a','lnk','جرّبه حي'); tr.href='/s/demo-'+sb[0]; tr.target='_blank'; tr.rel='noopener'; ac.appendChild(tr); so.appendChild(ac); T.appendChild(so); T.appendChild(el('p','subor','أو نبنيه لك خاص بهويتك:')); }
   p.tiers.forEach(function(t){ var lb=el('label','opt'); var r=el('input'); r.type='radio'; r.name='tier'; r.value=t.id; r.checked=sel.tier===t.id; r.addEventListener('change',function(){ sel.tier=t.id; summary(); });
-    var bx=el('span','box'); var top=el('span','top'); top.appendChild(el('b',null,t.name)); top.appendChild(el('span','pr',fmt(t.price)+' SAR')); bx.appendChild(top); bx.appendChild(el('small',null,t.sub.replace(/\.$/,'')+' · '+t.days+' · '+t.support));
+    var bx=el('span','box'); var top=el('span','top'); top.appendChild(el('b',null,t.name)); top.appendChild(el('span','pr',fmt(t.price)+' ر.س')); bx.appendChild(top); bx.appendChild(el('small',null,t.sub.replace(/\.$/,'')+' · '+t.days+' · '+t.support));
     var ul=el('ul'); t.items.forEach(function(x){ ul.appendChild(el('li',null,x)); }); bx.appendChild(ul);
     lb.appendChild(r); lb.appendChild(bx); if(t.rec) lb.appendChild(el('span','rec','موصى فيه')); T.appendChild(lb); });
   var A=$('ppAdds'); A.textContent='';
@@ -2749,7 +2762,8 @@ document.querySelectorAll('.rv').forEach(observe);
   var on=false, list=[], raf=0, lock=false;
   function setup(){
     list=[];
-    [].forEach.call(document.querySelectorAll('section.shelf'),function(sec){
+    // التثبيت أثناء السكرول للرف الأول بس، الباقي يتحرك بالأسهم والسحب عشان الصفحة ما تحس إنها علقت
+    [].forEach.call(document.querySelectorAll('section.shelf[aria-labelledby="latestH"]'),function(sec){
       var sc=sec.querySelector('.scroller'); if(!sc) return;
       var pin=sec.querySelector(':scope > .pin');
       if(!pin){ pin=document.createElement('div'); pin.className='pin'; while(sec.firstChild) pin.appendChild(sec.firstChild); sec.appendChild(pin);
