@@ -290,7 +290,38 @@
   function after(path) { history.replaceState(null, '', path); render(); }
   function startCheckout(body, btn) {
     busy(btn, true);
-    return api('checkout', body).then(function (j) { busy(btn, false); showPay(j); }, function (x) { busy(btn, false); err(x.error); });
+    return api('checkout', body).then(function (j) { busy(btn, false); showPay(j); }, function (x) {
+      busy(btn, false);
+      if (x.status === 428) return verifyPhone(body.phone, function () { startCheckout(body, btn); }); // نأكد الرقم بالواتساب ونكمل
+      err(x.error);
+    });
+  }
+  // تأكيد رقم الجوال بالواتساب قبل أول اشتراك: يرسل رسالة جاهزة للبوت ويضغط "تأكيد رقمي"
+  function verifyPhone(phone, done) {
+    api('verify-start').then(function (j) {
+      if (j.skip) return done();
+      walStop(); var mob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      sheet('<div class="stack" style="text-align:center"><h2>أكّد رقم جوالك</h2>' +
+        '<p class="small muted">عشان نتأكد إن الرقم ' + E(phone || '') + ' لك: اضغط الزر وأرسل الرسالة الجاهزة من واتساب نفس الرقم، وبعدها اضغط "تأكيد رقمي".</p>' +
+        (mob ? '' : '<div><div class="qrbox">' + qr(j.link) + '</div></div>') +
+        '<p style="font-size:22px;font-weight:700">تأكيد <bdi dir="ltr" style="letter-spacing:.2em">' + E(j.code) + '</bdi></p>' +
+        '<a class="btn" href="' + E(j.link) + '" target="_blank" rel="noopener">' + ic('phone', 18) + 'افتح الواتساب</a>' +
+        '<p id="walSt" class="small muted" role="status">ننتظر رسالتك…</p>' +
+        '<button type="button" class="btn ghost" data-x="walClose">إلغاء</button></div>');
+      WL = { code: j.code, end: Date.now() + (j.ttl || 300) * 1000, t: 0 };
+      var tick = function () {
+        if (!WL) return;
+        if (Date.now() > WL.end) { walMsg('انتهى الرمز. سكّر واضغط الدفع من جديد.', true); walStop(); return; }
+        api('verify-poll', { code: WL.code }).then(function (r) {
+          if (!WL) return;
+          if (r.st === 'ok') { walStop(); closeSheet(); if (r.phone && phone && r.phone !== phone.replace(/\D/g, '').replace(/^9665/, '05')) { err('الرسالة وصلت من رقم ' + r.phone + '. اكتب نفس الرقم أو أرسلها من رقمك.'); return; } toast('تم تأكيد رقمك'); return done(); }
+          if (r.st === 'ask') walMsg('وصلت رسالتك ✅ اضغط "تأكيد رقمي" في الواتساب.');
+          if (r.st === 'no' || r.st === 'none' || r.st === 'expired') { walMsg('ما تأكد الرقم. سكّر وجرّب من جديد.', true); walStop(); return; }
+          WL.t = setTimeout(tick, 2000);
+        }, function () { if (WL) WL.t = setTimeout(tick, 4000); });
+      };
+      WL.t = setTimeout(tick, 2000);
+    }, function (x) { err(x.error); });
   }
   function wire() {
     var f;

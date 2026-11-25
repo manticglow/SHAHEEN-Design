@@ -178,4 +178,18 @@ assert.equal((await P('wa-poll', { code: ac }, { cookie: 'sd_wal=' + aw.slice(8)
 assert.equal((await A('/api/wa-poll', 'POST', { code: ac }, { cookie: aw })).j.st, 'ok');
 ok('رمز دخول اللوحة ورمز حسابات المشتركين منفصلين، ما ينفع واحد مكان الثاني');
 
+// --- تأكيد الرقم قبل الاشتراك الجديد
+{
+  const NEW = '0567770000', NEW_WA = '966567770000', body = { kind: 'cafe', period: 'm', name: 'مقهى جديد', slug: 'new-cafe-x', phone: NEW, password: 'Passw0rd!!' };
+  let r = await P('checkout', body); assert.equal(r.s, 428, 'needs a verified phone');
+  r = await P('verify-start'); assert.ok(r.j.code); assert.match(r.j.link, /%D8%AA%D8%A3%D9%83%D9%8A%D8%AF/); // "تأكيد"
+  const vw = r.c('sd_wal'), vc = r.j.code;
+  let out = await wa(NEW_WA, text('تأكيد ' + vc)); assert.match(said(out), /اشتراك جديد/);
+  out = await wa(NEW_WA, btn('wal:ok:' + vc)); assert.match(said(out), /تم تأكيد رقمك/);
+  r = await P('verify-poll', { code: vc }, { cookie: vw }); assert.equal(r.j.st, 'ok'); assert.equal(r.j.phone, NEW);
+  const pv = r.c('sd_pv'); assert.ok(pv);
+  assert.equal((await P('checkout', { ...body, phone: '0567770001' }, { cookie: pv })).s, 428, 'verified token only works for that number');
+  assert.equal((await P('checkout', body, { cookie: pv })).s, 200);
+  ok('الاشتراك الجديد يحتاج تأكيد الرقم بالواتساب، والتأكيد لنفس الرقم بس');
+}
 console.log(`\nwalogin: ${n} passed`);

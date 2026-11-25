@@ -70,16 +70,16 @@ s = await T('reem-cafe', { op: 'ownerLogin', password: 'NewReem2026' }); own1 = 
 ok('تغيير كلمة المرور يلغي الجلسات القديمة');
 
 // --- الموظفين
-s = await T('reem-cafe', { op: 'staffAdd', data: { name: 'سعد', pin: '4321' } }); assert.equal(s.s, 401);
-s = await T('reem-cafe', { op: 'staffAdd', data: { name: 'سعد', pin: '4321' }, auth: { owner: own1 } }); assert.equal(s.s, 200); const sid = s.j.staff[0].id; assert.equal(s.j.staff[0].pin, undefined);
-s = await T('reem-cafe', { op: 'staffPin', pin: '4321' }); const stok = s.j.token; assert.ok(stok);
+s = await T('reem-cafe', { op: 'staffAdd', data: { name: 'سعد', pin: '432198' } }); assert.equal(s.s, 401);
+s = await T('reem-cafe', { op: 'staffAdd', data: { name: 'سعد', pin: '432198' }, auth: { owner: own1 } }); assert.equal(s.s, 200); const sid = s.j.staff[0].id; assert.equal(s.j.staff[0].pin, undefined);
+s = await T('reem-cafe', { op: 'staffPin', pin: '432198' }); const stok = s.j.token; assert.ok(stok);
 s = await T('noor-clinic', { op: 'call', data: { doctor: 'd1' }, auth: { staff: stok } }); assert.equal(s.s, 401);
 s = await T('reem-cafe', { op: 'item', data: { name: 'x', price: 1 }, auth: { staff: stok } }); assert.equal(s.s, 401);
 s = await T('reem-cafe', { op: 'staffDel', data: { id: sid }, auth: { owner: own1 } });
 s = await T('reem-cafe', { op: 'avail', data: { id: 'x' }, auth: { staff: stok } }); assert.equal(s.s, 401);
 ok('الموظف محصور في نشاطه وصلاحياته، ولو انحذف يطلع على طول');
 for (let i = 0; i < 8; i++) await T('reem-cafe', { op: 'staffPin', pin: String(5000 + i) }, { 'x-forwarded-for': '7.7.7.7' });
-s = await T('reem-cafe', { op: 'staffPin', pin: '4321' }, { 'x-forwarded-for': '7.7.7.7' }); assert.equal(s.s, 429);
+s = await T('reem-cafe', { op: 'staffPin', pin: '432198' }, { 'x-forwarded-for': '7.7.7.7' }); assert.equal(s.s, 429);
 ok('تخمين رموز الموظفين يتقفل بعد ٨ محاولات');
 
 // --- خصوصية العملاء

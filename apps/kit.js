@@ -92,7 +92,7 @@
     var demo = K.st.tenant.demo, title = role === 'staff' ? (K.def.staffTitle || 'دخول الموظف') : 'دخول الإدارة';
     if (role === 'owner' && !demo) return '<div class="col"><form class="panel stack" data-a="ownerLogin"><h2>' + title + '</h2><p class="muted small">ادخل بكلمة مرور حسابك</p><label class="f">كلمة المرور<input name="password" type="password" autocomplete="current-password" required minlength="8"></label><button class="btn">دخول</button><p class="small muted">عندك حساب في شاهين؟ <a href="/app">ادخل برقم جوالك</a> وترجع هنا على طول · <a href="/app#forgot">نسيت كلمة المرور؟</a></p></form></div>';
     var p = K.ui.pin || '';
-    return '<div class="col"><div class="panel pin" id="pinp"><h2>' + title + '</h2><p class="muted small">' + (demo ? 'رمز التجربة <b class="ltr">' + (role === 'staff' ? '1234' : '9999') + '</b>' : 'اكتب رمزك من ٤ إلى ٦ أرقام') + '</p><div class="dots">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < p.length ? 'on' : '') + '"></i>'; }).join('') + '</div><div class="keys">' +
+    return '<div class="col"><div class="panel pin" id="pinp"><h2>' + title + '</h2><p class="muted small">' + (demo ? 'رمز التجربة <b class="ltr">' + (role === 'staff' ? '1234' : '9999') + '</b>' : 'اكتب رمزك واضغط ✓') + '</p><div class="dots">' + (demo ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5]).map(function (i) { return '<i class="' + (i < p.length ? 'on' : '') + '"></i>'; }).join('') + '</div><div class="keys">' +
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) { return '<button type="button" data-a="pinkey" data-k="' + k + '" aria-label="' + (k === 'del' ? 'مسح' : k === 'ok' ? 'دخول' : k) + '">' + (k === 'del' ? K.ic('back', 24) : k === 'ok' ? K.ic('check', 24) : k) + '</button>'; }).join('') + '</div></div></div>';
   }
   function pinSubmit() {
@@ -150,7 +150,7 @@
     o = o || {}; var st = K.st;
     return '<div class="panel stack"><div class="row between"><h2>' + K.esc(o.title || 'الفريق') + '</h2><span class="chip">' + st.staff.length + '</span></div><p class="small muted">' + K.esc(o.hint || 'كل موظف يدخل برمزه الخاص من صفحة الموظفين. لو حذفته يطلع من حسابه على طول.') + '</p>' +
       '<div class="list">' + (st.staff.length ? st.staff.map(function (x) { return '<div class="item"><div class="av">' + K.initial(x.name) + '</div><div class="grow"><b>' + K.esc(x.name) + '</b><div class="small muted">' + K.esc(o.sub ? o.sub(x) : (x.role || x.title || '')) + '</div></div><button class="btn xs danger" data-a="staffDel" data-id="' + K.esc(x.id) + '">حذف</button></div>'; }).join('') : K.empty('ما فيه موظفين لسا')) + '</div>' +
-      '<form class="stack" data-a="staffAdd" style="border-top:1px solid var(--line);padding-top:14px"><h3>' + K.esc(o.add || 'إضافة موظف') + '</h3><div class="grid2"><label class="f">الاسم<input name="name" required maxlength="30"></label><label class="f">رمز الدخول<input name="pin" inputmode="numeric" pattern="\\d{4,6}" required placeholder="٤–٦ أرقام" class="ltr"></label></div>' + (o.fields || '') + '<button class="btn sm">' + K.ic('plus', 18) + 'إضافة</button></form></div>';
+      '<form class="stack" data-a="staffAdd" style="border-top:1px solid var(--line);padding-top:14px"><h3>' + K.esc(o.add || 'إضافة موظف') + '</h3><div class="grid2"><label class="f">الاسم<input name="name" required maxlength="30"></label><label class="f">رمز الدخول<input name="pin" inputmode="numeric" pattern="\\d{6}" minlength="6" maxlength="6" required placeholder="٦ أرقام" class="ltr"></label></div>' + (o.fields || '') + '<button class="btn sm">' + K.ic('plus', 18) + 'إضافة</button></form></div>';
   };
   K.brandPanel = function () {
     var b = K.st.brand, link = location.origin + '/s/' + K.slug;
@@ -174,7 +174,7 @@
     if (r) { e.preventDefault(); K.role = r.dataset.role; K.ui.pin = ''; history.replaceState(null, '', '#' + K.role); K.close(); render(true); window.scrollTo(0, 0); if (K.role === 'owner' && !K.st.me.owner && !K.st.tenant.demo) K.refresh(); return; }
     var a = e.target.closest('[data-a]'); if (!a || a.tagName === 'FORM') return;
     var n = a.dataset.a;
-    if (n === 'pinkey') { var k = a.dataset.k, p = K.ui.pin || ''; if (k === 'del') p = p.slice(0, -1); else if (k === 'ok') { if (p.length >= 4) { K.ui.pin = p; return pinSubmit(); } } else if (p.length < 6) p += k; K.ui.pin = p; render(true); if (p.length === 4 && K.st.tenant.demo) pinSubmit(); return; }
+    if (n === 'pinkey') { var k = a.dataset.k, p = K.ui.pin || ''; if (k === 'del') p = p.slice(0, -1); else if (k === 'ok') { if (p.length >= 4) { K.ui.pin = p; return pinSubmit(); } } else if (p.length < 6) p += k; K.ui.pin = p; render(true); if ((p.length === 4 && K.st.tenant.demo) || p.length === 6) pinSubmit(); return; }
     if (n === 'logout') { e.preventDefault(); var out = K.role === 'owner' && !K.st.tenant.demo ? fetch('/api/platform/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(function () {}) : Promise.resolve(); K.setTok(K.role === 'owner' ? 'owner' : 'staff', null); if (K.role !== 'owner' && K.role !== 'staff') { K.setTok('owner', null); K.setTok('staff', null); } out.then(function () { K.refresh(); K.toast('طلعت من حسابك'); }); return; }
     if (n === 'close') { K.close(); return; }
     var fn = K.def && K.def.actions[n]; if (fn) { e.preventDefault(); fn(a, e); }

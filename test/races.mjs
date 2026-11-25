@@ -38,7 +38,7 @@ const now = Date.UTC(2026, 10, 25, 6, 0);
   r = await handlePlatform(req('/api/platform/activate', { code: (await r.json()).code, password: 'Passw0rd!!' }, { origin: 'https://x' }), env, new URL('https://x/api/platform/activate'), now);
   const own = r.headers.get('set-cookie').split(';')[0];
   const T = async (body, h) => { const p = '/api/t/lujain/op'; const x = await handleTenant(req(p, body, h), env, new URL('https://x' + p), now); return { s: x.status, j: await x.json() }; };
-  await T({ op: 'staffAdd', auth: { owner: 'cookie' }, data: { name: 'منى', pin: '1234' } }, { cookie: own, origin: 'https://x' });
+  await T({ op: 'staffAdd', auth: { owner: 'cookie' }, data: { name: 'منى', pin: '123456' } }, { cookie: own, origin: 'https://x' });
   const o = await T({ op: 'state' }); const svc = o.j.services[0], day = o.j.days[1];
   const S = await T({ op: 'state', data: { slots: { svc: svc.id, day } } }); const sl = S.j.slots;
   const [x, y] = await Promise.all([T({ op: 'book', data: { svc: svc.id, day, time: sl[0].t, name: 'هيا', phone: '0501111111' } }), T({ op: 'book', data: { svc: svc.id, day, time: sl[0].t, name: 'ريم', phone: '0502222222' } })]);
