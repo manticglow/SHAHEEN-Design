@@ -1430,6 +1430,21 @@ footer .wrap{max-width:1024px}
 html.ld-skip #ld{display:none}
 @media (prefers-reduced-motion:reduce){#ld{display:none}}
 </style>
+<style id="ux">/* أرقام الوثيقة والرموز اللاتينية ما تقلب ترتيب النقطة في الجملة العربية */
+[data-lic]{unicode-bidi:isolate}
+@media (max-width:560px){.fbar li+li::before{display:none}.fbar ul{gap:2px 16px}}
+/* زر ثابت على الجوال: استشارة مجانية + واتساب، يطلع بعد أول شاشة ويختفي عند الخاتمة */
+.mcta{display:none}
+@media (max-width:760px){
+.mcta{display:flex;gap:10px;align-items:center;position:fixed;inset-inline:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;padding:8px;border-radius:999px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);box-shadow:0 10px 30px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);transform:translateY(160%);opacity:0;transition:transform .45s var(--ease),opacity .3s}
+.mcta.on{transform:none;opacity:1}
+.mcta .btn{flex:1;justify-content:center;min-height:46px}
+.mcta .mwa{flex:0 0 46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);color:#1F9D55}
+.mcta .mwa svg{width:22px;height:22px}
+body.mcta-pad footer{padding-bottom:80px}
+}
+@media (prefers-reduced-motion:reduce){.mcta{transition:none}}
+</style>
 <style id="perf">/* بطاقات المنتجات البعيدة عن الشاشة ما تنرسم إلا لما تقرب: أول ظهور أسرع وتمرير أنعم */
 .gcard:not(.cust):not(.cv-ok){content-visibility:auto;contain-intrinsic-size:auto 420px}.pcard{content-visibility:auto;contain-intrinsic-size:auto 470px}
 /* الحركات المتكررة توقف لما يكون القسم بعيد عن الشاشة */
@@ -2150,7 +2165,7 @@ function icon(id){ var ns='http://www.w3.org/2000/svg', s=document.createElement
 function html(e,h){ e.innerHTML=h; return e; } // للنصوص الثابتة من الإعدادات فقط
 var NF=window.Intl?new Intl.NumberFormat('en-US'):null, fmt=function(n){ return NF?NF.format(Number(n)):String(n); };
 var round=function(n){ return Math.round(n/100)*100; };
-function wa(t){ return 'https://wa.me/'+CONTACT.phone+(t?'?text='+encodeURIComponent(t):''); }
+function wa(t){ return 'https://wa.me/'+CONTACT.phone+(t?'?text='+encodeURIComponent(t):''); } window.sdWa=wa;
 // ═══ تعديلاتك من لوحة التحكم (/admin ← المتجر) تنطبق هنا قبل ما تنرسم الصفحة ═══
 (function(o){ if(!o||typeof o!=='object') return;
   if(o.contact&&/^\d{9,15}$/.test(o.contact.phone||'')) CONTACT.phone=o.contact.phone;
@@ -2791,6 +2806,15 @@ document.querySelectorAll('.rv').forEach(observe);
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ if(on) measure(); });
 })();
 </script>
+<div class="mcta" id="mcta" inert><a class="btn ink" data-book href="#book"><svg aria-hidden="true"><use href="#i-cal"/></svg>احجز استشارة مجانية</a><a class="mwa" id="mctaWa" href="#" target="_blank" rel="noopener" aria-label="كلمني على الواتساب"><svg aria-hidden="true"><use href="#i-wa"/></svg></a></div>
+<script>/* الزر الثابت على الجوال */(function(){ var bar=document.getElementById('mcta'); if(!bar||!window.matchMedia) return; var mq=matchMedia('(max-width:760px)');
+  try{ document.getElementById('mctaWa').href=window.sdWa('السلام عليكم، أبي أستفسر عن خدماتكم'); }catch(e){}
+  var ends=0, raf=0; document.body.classList.add('mcta-pad');
+  if('IntersectionObserver' in window){ var seen=new Set(); var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting) seen.add(x.target); else seen.delete(x.target); }); ends=seen.size; upd(); }); document.querySelectorAll('.final,footer').forEach(function(x){ io.observe(x); }); }
+  function blocked(){ var ck=document.getElementById('ck'); if(ck&&!ck.hidden) return true; return !!document.querySelector('.bkd.on,.pp.on,.page-dim.on,.mmenu.on,dialog[open]'); }
+  function upd(){ raf=0; var on=mq.matches&&scrollY>innerHeight*.9&&!ends&&!blocked(); bar.classList.toggle('on',on); if(on) bar.removeAttribute('inert'); else bar.setAttribute('inert',''); }
+  addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(upd); },{passive:true});
+  document.addEventListener('click',function(){ setTimeout(upd,50); },true); upd(); })();</script>
 <script>/* بعد التحميل نرسم بطاقات المنتجات شوي شوي وقت فراغ المتصفح، عشان طول الصفحة يصير دقيق قبل ما يتنقل الزائر */(function(){ var idle=window.requestIdleCallback||function(f){ return setTimeout(function(){ f({timeRemaining:function(){ return 8; }}); },200); };
   function run(d){ var left=document.querySelectorAll('.gcard:not(.cv-ok)'); for(var i=0;i<left.length&&(i<2||d.timeRemaining()>6);i++) left[i].classList.add('cv-ok'); if(left.length>i) idle(run,{timeout:1000}); }
   addEventListener('load',function(){ setTimeout(function(){ idle(run,{timeout:1500}); },600); }); })();</script>
