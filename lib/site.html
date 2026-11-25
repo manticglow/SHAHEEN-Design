@@ -2821,7 +2821,8 @@ document.querySelectorAll('.rv').forEach(observe);
 })();
 </script>
 <div class="mcta" id="mcta" inert><a class="btn ink" data-book href="#book"><svg aria-hidden="true"><use href="#i-cal"/></svg>احجز استشارة مجانية</a><a class="mwa" id="mctaWa" href="#" target="_blank" rel="noopener" aria-label="كلمني على الواتساب"><svg aria-hidden="true"><use href="#i-wa"/></svg></a></div>
-<script>/* الزر الثابت على الجوال */(function(){ var bar=document.getElementById('mcta'); if(!bar||!window.matchMedia) return; var mq=matchMedia('(max-width:760px)');
+<script>try{ var rq=new URLSearchParams(location.search).get('ref'); if(rq&&/^[a-z0-9-]{3,31}$/i.test(rq)) localStorage.setItem('sd-ref',JSON.stringify(rq.toLowerCase())); }catch(e){}
+/* الزر الثابت على الجوال */(function(){ var bar=document.getElementById('mcta'); if(!bar||!window.matchMedia) return; var mq=matchMedia('(max-width:760px)');
   try{ document.getElementById('mctaWa').href=window.sdWa('السلام عليكم، أبي أستفسر عن خدماتكم'); }catch(e){}
   var ends=0, raf=0; document.body.classList.add('mcta-pad');
   if('IntersectionObserver' in window){ var seen=new Set(); var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting) seen.add(x.target); else seen.delete(x.target); }); ends=seen.size; upd(); }); document.querySelectorAll('.final,footer').forEach(function(x){ io.observe(x); }); }

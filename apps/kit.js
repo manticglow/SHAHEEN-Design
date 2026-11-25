@@ -81,7 +81,7 @@
     var body;
     if ((K.role === 'staff' || K.role === 'owner') && !(K.role === 'staff' ? st.me.staff || (d.ownerCanStaff && st.me.owner) : st.me.owner)) body = gate(K.role);
     else body = d.views[K.role]();
-    var foot = '<p class="foot">' + (demo ? '' : (K.role === d.roles[0][0] ? '<a href="#staff" data-role="staff">دخول الموظفين</a> · <a href="#owner" data-role="owner">الإدارة</a> · ' : '') + (st.me.owner && !demo ? '<a href="/app">اشتراكي</a> · ' : '')) + ((st.me.owner || st.me.staff) ? '<a href="#" data-a="logout">تسجيل خروج</a> · ' : '') + 'بواسطة <a href="https://shaheendesign.sa/">شاهين ديزاين</a></p>';
+    var foot = '<p class="foot">' + (demo ? '' : (K.role === d.roles[0][0] ? '<a href="#staff" data-role="staff">دخول الموظفين</a> · <a href="#owner" data-role="owner">الإدارة</a> · ' : '') + (st.me.owner && !demo ? '<a href="/app">اشتراكي</a> · ' : '')) + ((st.me.owner || st.me.staff) ? '<a href="#" data-a="logout">تسجيل خروج</a> · ' : '') + (demo ? 'بواسطة <a href="https://www.shaheendesign.sa/">شاهين ديزاين</a>' : 'تبي نظام مثل هذا؟ <a href="https://www.shaheendesign.sa/demos?ref=' + encodeURIComponent((st.tenant && st.tenant.slug) || '') + '">شاهين ديزاين</a>') + '</p>';
     app.innerHTML = top + bar + '<main>' + body + '</main>' + foot;
     if (d.after) d.after();
     window.scrollTo(0, y);

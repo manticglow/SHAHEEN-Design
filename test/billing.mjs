@@ -1,7 +1,7 @@
 // الاشتراك الذاتي والدفع والفواتير والجلسات — node test/billing.mjs
 import assert from 'node:assert/strict';
 import { handleTenant, handlePlatform } from '../lib/saas/platform.js';
-import { subWebhook, applyPaid, phase } from '../lib/saas/billing.js';
+import { subWebhook, applyPaid, phase, renewReminders } from '../lib/saas/billing.js';
 import { addMonths, quote } from '../lib/saas/plans.js';
 import { handleCarwash } from '../lib/carwash.js';
 import { makeSession } from '../lib/cms.js';
@@ -173,4 +173,35 @@ ok('الدفع التجريبي ما يمدد اشتراك حقيقي ولا ي�
 r = await applyPaid(env, { id: 'X', total: 100, attempts: ['a'] }, { id: 'b', status: 'paid', amount: 100, currency: 'SAR', metadata: { co: 'X' } }, now); assert.equal(r.ok, false);
 r = await subWebhook(env, { data: { id: 'zz', metadata: { co: 'NOPE' } } }, now); assert.equal(r.skip, true);
 ok('دفعة غريبة أو طلب مو موجود ما يأثر على شي');
+// --- الإحالة: صاحب الرابط ياخذ الأيام اللي يحددها المالك، مرة وحدة، وبس على دفعة حقيقية
+{
+  const e2 = mkEnv(true); const { P: P2 } = mk(e2); const adm = { cookie: 'sd_admin=' + await makeSession(e2, now) };
+  const buy = async (slug, phone, ref) => { const r = await P2('checkout', { kind: 'cafe', period: 'm', name: 'نشاط ' + slug, slug, phone, password: 'Passw0rd2026', ref }); const g = r.j.given_id, co = r.j.co.id;
+    pays.set(g, { id: g, status: 'paid', amount: 14900, currency: 'SAR', metadata: { co, kind: 'sub' }, source: { type: 'applepay' } }); const c = await P2('pay/confirm', { co }); assert.equal(c.j.status, 'paid'); };
+  await buy('ref-owner', '0551110001');
+  const before = (await e2.BOT_KV.get('sd:tenant:ref-owner', 'json')).until;
+  let r = await P2('admin', { action: 'refcfg', days: 45, partners: 'lamar, x' }, adm); assert.equal(r.s, 200); assert.deepEqual(r.j.refs.partners, ['lamar']);
+  await buy('ref-new', '0551110002', 'ref-owner');
+  const after = await e2.BOT_KV.get('sd:tenant:ref-owner', 'json');
+  assert.equal(Date.parse(after.until) - Date.parse(before), 45 * 86400e3); assert.equal(after.refCount, 1);
+  await buy('ref-trial', '0551110009', 'nobody-here'); // كود مو موجود: ما يصير شي
+  assert.equal((await e2.BOT_KV.get('sd:tenant:ref-owner', 'json')).refCount, 1);
+  await buy('via-lamar', '0551110003', 'lamar');
+  r = await P2('admin', { action: 'list' }, adm); const L = r.j.refs.list;
+  assert.ok(L.some((x) => x.slug === 'via-lamar' && x.partner)); assert.ok(L.some((x) => x.slug === 'ref-new' && x.days === 45));
+  ok('الإحالة: الأيام المجانية حسب إعداد المالك، والكود الغلط ما يعطي شي، وأكواد الشركاء تنحسب');
+}
+// --- تذكير التجديد: قبل ٧ و٣ و١ أيام، مرة وحدة لكل تذكير، والتجريبي ما يوصله شي
+{
+  const e3 = mkEnv(true), kv = e3.BOT_KV, sent = [];
+  const api = { template: async (to, name, lang, params) => { sent.push({ to, name, params }); } };
+  const mkT = async (slug, days, extra = {}) => { await kv.put('sd:tenant:' + slug, JSON.stringify({ slug, name: 'محل ' + slug, kind: 'cafe', status: 'active', ownerPhone: '0551230000', until: new Date(now + days * 86400e3).toISOString(), ...extra })); };
+  await mkT('a-three', 3); await mkT('b-ten', 10); await mkT('c-test', 3, { test: true }); await mkT('d-one', 1);
+  await kv.put('sd:tenants', JSON.stringify(['a-three', 'b-ten', 'c-test', 'd-one']));
+  let r = await renewReminders(e3, { api, templates: { renewReminder: 'subscription_renewal', lang: 'ar' }, now });
+  assert.equal(r.sent, 2); assert.deepEqual(sent.map((x) => x.params[1]).sort(), ['3 أيام', 'يوم واحد']); assert.equal(sent[0].to, '966551230000');
+  r = await renewReminders(e3, { api, templates: { renewReminder: 'subscription_renewal' }, now }); assert.equal(r.sent, 0, 'no repeats');
+  r = await renewReminders(e3, { api: null, templates: {}, now }); assert.equal(r.due.length, 2, 'owner still gets the list without a template');
+  ok('تذكير التجديد قبل ٣ و١ أيام يوصل مرة وحدة، والحسابات التجريبية ما يوصلها شي');
+}
 console.log(`\nbilling: ${n} passed`);
