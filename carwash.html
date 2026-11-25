@@ -15,7 +15,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap">
 <script src="/vendor/qrcode.js"></script>
-<script src="/vendor/jsQR.js"></script>
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 /* Layout: role bar on top · customer and staff are phone columns (440px) · owner is a two-column dashboard */
@@ -501,8 +500,10 @@ function vStaff(){
     (scanMsg?'<p class="err" style="text-align:center">'+esc(scanMsg)+'</p>':'')+
     '<div class="panel stack"><label class="f" for="q">أو ابحث بالاسم أو الجوال<input id="q" type="search" placeholder="مثال: 055 أو سعد" value="'+esc(search)+'" autocomplete="off"></label><div class="list" id="results">'+(rows||'<span class="muted small">ما فيه نتائج</span>')+'</div></div></div>';
 }
+// قارئ الـ QR ثقيل (٢٥٠ ك.ب)، فنحمّله بس لما الموظف يفتح الماسح
+function loadJsQR(){ if(typeof window.jsQR==='function') return Promise.resolve(); return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='/vendor/jsQR.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 function decodeImage(file){
-  return new Promise(function(res,rej){
+  return loadJsQR().catch(function(){}).then(function(){ return new Promise(function(res,rej){
     if(typeof window.jsQR!=='function') return rej('lib');
     var url=URL.createObjectURL(file), img=new Image();
     img.onload=function(){
@@ -516,7 +517,7 @@ function decodeImage(file){
     };
     img.onerror=function(){URL.revokeObjectURL(url);rej('img');};
     img.src=url;
-  });
+  }); });
 }
 
 /* ---------- owner ---------- */
@@ -745,7 +746,8 @@ function gotCode(txt){
   if(members[id]) openMember(id); else { scanMsg='هذا الكود مو لبطاقة لمعة'; render(); }
 }
 function startScan(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof window.jsQR!=='function'){ photoFallback(); return; }
+  if(typeof window.jsQR!=='function'){ loadJsQR().then(startScan,photoFallback); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ photoFallback(); return; }
   $('scanner').hidden=false; $('scanTip').textContent='وجّه الكاميرا على الـ QR اللي في بطاقة الزبون';
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){
     stream=s; var v=$('vid'); v.srcObject=s; v.setAttribute('playsinline',''); return v.play();

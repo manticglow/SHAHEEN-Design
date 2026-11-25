@@ -1078,10 +1078,10 @@ footer .wrap{max-width:1024px}
 @media (prefers-reduced-motion:no-preference){
   .rv{opacity:0;transform:translateY(30px);transition:opacity 1s var(--ease),transform 1s var(--ease);transition-delay:calc(var(--i,0) * 70ms)}
   .rv.in{opacity:1;transform:none}
-  .store-head h1{animation:rise 1.1s var(--ease) both}
-  .helper{animation:rise 1.1s var(--ease) .15s both}
+  .store-head h1{animation:riseT 1.1s var(--ease) both}
+  .helper{animation:riseT 1.1s var(--ease) .15s both}
   .chapters li{animation:rise .9s var(--ease) both;animation-delay:calc(var(--i) * 50ms + 200ms)}
-  @keyframes rise{from{opacity:0;transform:translateY(20px)}}
+  @keyframes rise{from{opacity:0;transform:translateY(20px)}}@keyframes riseT{from{transform:translateY(20px)}}
   .cert{animation:spin 8s linear infinite}
   @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
   @keyframes spin{to{--a:360deg}}
@@ -1455,7 +1455,7 @@ body.mcta-pad footer{padding-bottom:80px}
 @media (prefers-reduced-motion:reduce){.mcta{transition:none}}
 </style>
 <style id="perf">/* بطاقات المنتجات البعيدة عن الشاشة ما تنرسم إلا لما تقرب: أول ظهور أسرع وتمرير أنعم */
-.gcard:not(.cust):not(.cv-ok){content-visibility:auto;contain-intrinsic-size:auto 420px}.pcard{content-visibility:auto;contain-intrinsic-size:auto 470px}
+.gcard:not(.cust):not(.cv-ok){content-visibility:auto;contain-intrinsic-size:auto 450px}.gcard .vis .mf{content-visibility:auto}.pcard{content-visibility:auto;contain-intrinsic-size:auto 470px}
 /* الحركات المتكررة توقف لما يكون القسم بعيد عن الشاشة */
 .off-screen *,.off-screen *::before,.off-screen *::after{animation-play-state:paused!important}
 </style>
@@ -2580,11 +2580,10 @@ function dmBuild(id){
   var started=false; function start(){ if(started) return; started=true; select(ids[0]); }
   if('IntersectionObserver' in window){
     new IntersectionObserver(function(es){ if(es[0].isIntersecting) start(); },{rootMargin:'900px 0px'}).observe(dev);
-    // ونبنيه كمان أول ما يفضى المتصفح بعد التحميل، عشان طول الصفحة يثبت قبل ما ينتقل الزائر لأي قسم
-    (window.requestIdleCallback||function(f){ setTimeout(f,1200); })(start,{timeout:2500});
+    window.sdDemoStart=start; // يُنادى قبل القفز لأي قسم عشان طول الصفحة يكون دقيق
     new IntersectionObserver(function(es){ visible=es[0].isIntersecting; loop(); },{threshold:.35}).observe(dev);
   } else { visible=true; start(); }
-  window.showDemo=function(id){ started=true; select(id,true); playing=!RM; setBtn(); loop(); var s=$('demos'); if(s) s.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); };
+  window.showDemo=function(id){ if(window.sdFullLayout) sdFullLayout(); started=true; select(id,true); playing=!RM; setBtn(); loop(); var s=$('demos'); if(s) s.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); };
   setBtn();
 })();
 
@@ -2830,9 +2829,11 @@ document.querySelectorAll('.rv').forEach(observe);
   function upd(){ raf=0; var on=mq.matches&&scrollY>innerHeight*.9&&!ends&&!blocked(); bar.classList.toggle('on',on); if(on) bar.removeAttribute('inert'); else bar.setAttribute('inert',''); }
   addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(upd); },{passive:true});
   document.addEventListener('click',function(){ setTimeout(upd,50); },true); upd(); })();</script>
-<script>/* بعد التحميل نرسم بطاقات المنتجات شوي شوي وقت فراغ المتصفح، عشان طول الصفحة يصير دقيق قبل ما يتنقل الزائر */(function(){ var idle=window.requestIdleCallback||function(f){ return setTimeout(function(){ f({timeRemaining:function(){ return 8; }}); },200); };
-  function run(d){ var left=document.querySelectorAll('.gcard:not(.cv-ok)'); for(var i=0;i<left.length&&(i<2||d.timeRemaining()>6);i++) left[i].classList.add('cv-ok'); if(left.length>i) idle(run,{timeout:1000}); }
-  addEventListener('load',function(){ setTimeout(function(){ idle(run,{timeout:1500}); },600); }); })();</script>
+<script>/* البطاقات البعيدة تنرسم لما تقرب. قبل أي قفزة لقسم داخل الصفحة نرسمها كلها عشان الوصول يكون دقيق */(function(){ var done=false;
+  function full(){ if(done) return; done=true; if(window.sdDemoStart) try{ sdDemoStart(); }catch(e){} document.querySelectorAll('.gcard:not(.cv-ok)').forEach(function(c){ c.classList.add('cv-ok'); }); }
+  window.sdFullLayout=full;
+  document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('a[href*="#"],[data-go],[data-scroll]'); if(a) full(); },true);
+  addEventListener('hashchange',full); if(location.hash&&location.hash.length>1) full(); })();</script>
 <script>/* إيقاف الحركات للأقسام البعيدة */(function(){ if(!('IntersectionObserver' in window)) return; var io=new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('off-screen',!e.isIntersecting); }); },{rootMargin:'200px 0px'}); document.querySelectorAll('#main>section,#main>.wrap,footer,.hero,.ribbon').forEach(function(x){ io.observe(x); }); })();</script>
 </body>
 </html>
