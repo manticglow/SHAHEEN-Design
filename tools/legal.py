@@ -14,7 +14,7 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:26px;border-top
 .bar nav a{display:inline}@media(max-width:700px){.bar nav{display:none}}.note{background:#fff;border:1px solid var(--line);border-right:3px solid var(--gold);border-radius:12px;padding:14px 18px}'''
 LINKS = [('/privacy','الخصوصية'),('/terms','الشروط'),('/refund','الاسترداد'),('/delivery','تنفيذ الخدمة'),('/complaints','الشكاوى')]
 NAV = ' · '.join(f'<a href="{u}">{t}</a>' for u,t in LINKS)
-NAV_FOOT = ''.join(f'<a href="{u}">{t}</a>' for u,t in LINKS) + '<a href="#" onclick="try{localStorage.removeItem(\'sd-consent\')}catch(e){};location.href=\'/?cookies=1\';return false">إعدادات الكوكيز</a>'
+NAV_FOOT = ''.join(f'<a href="{u}">{t}</a>' for u,t in LINKS) + '<a href="/?cookies=1">إعدادات الكوكيز</a>'
 ID_LINE = 'الخدمات مقدمة من عبدالرحمن فهد يوسف شاهين · مستقل بوثيقة العمل الحر FL-609963534 · جدة، المملكة العربية السعودية'
 def page(slug, title, desc, body, en, extra=''):
     return f'''<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

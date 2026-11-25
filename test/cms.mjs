@@ -138,4 +138,23 @@ await t('orders page opens with the owner session (no key needed)', async () => 
 await t('logout clears the cookie', async () => {
   const r = await call('/api/logout', { method: 'POST', cookie }); assert.match(r.headers.get('set-cookie'), /Max-Age=0/);
 });
+await t('logout-all revokes every owner session (and staff when asked)', async () => {
+  const a = (await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '7.7.7.1' })).headers.get('set-cookie').split(';')[0];
+  const b = (await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '7.7.7.2' })).headers.get('set-cookie').split(';')[0];
+  assert.equal((await call('/api/staff', { cookie: a })).status, 200);
+  assert.equal((await call('/api/logout-all', { method: 'POST', cookie: b, body: {} })).status, 200);
+  assert.equal((await call('/api/staff', { cookie: a })).status, 401, 'old session dead');
+  assert.equal((await call('/api/staff', { cookie: b })).status, 401, 'the caller too');
+  assert.equal((await call('/api/logout-all', { method: 'POST', cookie: a, body: {} })).status, 401, 'needs a live session');
+  const c = (await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '7.7.7.3' })).headers.get('set-cookie').split(';')[0];
+  assert.equal((await call('/api/staff', { cookie: c })).status, 200, 'fresh login works');
+  cookie = c;
+});
+await t('owner password has a global limit across many IPs', async () => {
+  for (let i = 0; i < 30; i++) await call('/api/login', { method: 'POST', body: { password: 'nope' }, ip: '8.8.' + i + '.1' });
+  const r = await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '6.6.6.6' });
+  assert.equal(r.status, 429);
+  env.BOT_KV.m.delete('login:fail:owner');
+  assert.equal((await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '6.6.6.6' })).status, 200);
+});
 console.log(`\n${n} passed`);

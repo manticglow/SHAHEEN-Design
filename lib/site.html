@@ -1472,7 +1472,7 @@ html.ld-skip #ld{display:none}
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-cookies]'); if(b){ e.preventDefault(); box.hidden=false; } });
   var c=get(), again=/[?&]cookies=1/.test(location.search);
   if(c&&c.c==='all') pixel();
-  if(!c||again) setTimeout(function(){ box.hidden=false; }, again?0:1200);
+  if(!c||again) box.hidden=false; // يطلع مباشرة: أوضح للزائر وأسرع في قياس ظهور الصفحة
 })();
 </script>
 <div id="ld" aria-hidden="true"><div class="in">

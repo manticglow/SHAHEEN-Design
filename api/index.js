@@ -28,7 +28,7 @@ function getEnv() {
 // العام يشوف حالة مختصرة بس، والتفاصيل (أسماء المتغيرات والأرقام) لصاحب اللوحة بعد تسجيل الدخول
 async function health(request) {
   const E = process.env;
-  let admin = false; try { admin = await isAdmin(request, E); } catch {}
+  let admin = false; try { let e2 = E; try { e2 = getEnv(); } catch {} admin = await isAdmin(request, e2); } catch {}
   if (!admin) {
     const out = { ok: true };
     try { const e = getEnv(); await e.BOT_KV.get('health:ping'); out.database = 'متصل ✓'; } catch { out.database = 'غير متصل'; }
