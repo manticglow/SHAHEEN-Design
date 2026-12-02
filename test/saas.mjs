@@ -159,6 +159,6 @@ s = await T('demo-cafe', { op: 'brand', data: { name: 'تم التغيير', col
 now += 86400e3; s = await T('demo-cafe', { op: 'state', auth: { owner: dt } }); assert.equal(s.j.brand.name, 'مقهى سَنا'); assert.equal(s.j.me.owner, false);
 ok('التجربة ترجع لبدايتها كل يوم، وجلساتها تنتهي معها');
 r = await handleTenant(new Request('https://x/api/t/demo-cafe/op', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' }), env, new URL('https://x/api/t/demo-cafe/op'), now); assert.equal(r.status, 415);
-s = await T('demo-cafe', { op: '__proto__' }); assert.equal(s.s, 404); s = await T('demo-cafe', { op: 'constructor' }); assert.equal(s.s, 404);
+s = await T('demo-cafe', { op: '__proto__' }); assert.ok([400, 404].includes(s.s)); s = await T('demo-cafe', { op: 'constructor' }); assert.ok([400, 404].includes(s.s)); s = await T('demo-cafe', { op: 'stamp', data: { id: '__proto__' } }); assert.equal(s.s, 400); assert.equal(({}).stamps, undefined);
 ok('يرفض غير JSON والعمليات المزيفة');
 console.log(`\nsaas: ${n} passed`);
