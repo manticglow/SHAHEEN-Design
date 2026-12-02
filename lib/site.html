@@ -1432,6 +1432,26 @@ html.ld-skip #ld{display:none}
 </style>
 <style id="ux">/* أرقام الوثيقة والرموز اللاتينية ما تقلب ترتيب النقطة في الجملة العربية */
 [data-lic]{unicode-bidi:isolate}
+/* أعلى الصفحة: النص + زرين، وعلى الكمبيوتر الصقر في الجهة الثانية بدل الفراغ */
+.store-head h1{max-width:16ch;line-height:1.15}@media (min-width:900px){.store-head h1{font-size:clamp(40px,4.6vw,66px);max-width:14ch}}
+.sh-txt{display:flex;flex-direction:column;gap:22px;min-width:0}
+.sh-cta{display:flex;flex-wrap:wrap;gap:10px}.sh-cta .btn{min-height:48px}.sh-cta svg{width:18px;height:18px}
+.sh-art{display:none}
+@media (min-width:900px){
+.store-head{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,64px)}
+.sh-art{display:grid;place-items:center;position:relative;aspect-ratio:1;width:100%;max-width:440px;justify-self:center}
+.sh-art i{position:absolute;inset:0;margin:auto;border-radius:50%;border:1px solid rgba(184,147,90,.28)}
+.sh-art .r1{width:100%;height:100%}.sh-art .r2{width:74%;height:74%;border-color:rgba(184,147,90,.4)}.sh-art .r3{width:48%;height:48%;background:radial-gradient(circle,#FFFDF8,#F6EFE2);border-color:rgba(184,147,90,.5)}
+.sh-art .core{position:relative;width:30%;aspect-ratio:1;border-radius:50%;background:var(--ink);display:grid;place-items:center;box-shadow:0 20px 50px -20px rgba(0,0,0,.45)}
+.sh-art .core svg{width:58%;height:58%;transform:scaleX(-1)}
+.sh-art em{position:absolute;font-style:normal;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:0 8px 24px -12px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.05);white-space:nowrap;animation:shFloat 6s ease-in-out infinite}
+.sh-art .t1{top:10%;inset-inline-start:6%}.sh-art .t2{top:46%;inset-inline-end:-4%;animation-delay:-2s}.sh-art .t3{bottom:9%;inset-inline-start:14%;animation-delay:-4s}
+}
+@keyframes shFloat{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.sh-art em{animation:none}}
+/* الجوال: أول ٦ منتجات وبعدها زر "عرض الكل" بدل قائمة طويلة */
+.g-more{display:none}
+@media (max-width:600px){.grid.short .gcard.extra{display:none}.grid.short+.g-more{display:flex;justify-content:center;margin-top:18px}}
 .subopt{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#FBF7EF,#F2E8D6);border:1px solid #E4D3B4;margin-bottom:6px}
 .subopt>div:first-child{flex:1;min-width:180px}.subopt .k{display:block;font-size:12px;font-weight:600;color:var(--g2)}.subopt b{display:block;font-size:20px;margin:2px 0}.subopt small{display:block;font-size:13px;color:var(--sub);line-height:1.6}
 .subopt .acts{display:flex;align-items:center;gap:14px}.subopt .lnk{font-size:14px;color:var(--g2)}
@@ -1839,8 +1859,12 @@ body.mcta-pad footer{padding-bottom:80px}
 <main id="main">
   <div class="wrap" id="store">
     <div class="store-head">
-      <h1>المتجر. <span>أفضل طريقة تختار فيها منتجك الرقمي.</span></h1>
+      <div class="sh-txt">
+      <h1>موقعك أو نظامك جاهز خلال أسابيع. <span>ونبدأ باستشارة مجانية.</span></h1>
+      <div class="sh-cta"><a class="btn ink" data-book href="#book"><svg aria-hidden="true"><use href="#i-cal"/></svg>احجز استشارة مجانية</a><a class="btn line" href="/demos">شوف الأنظمة بالاشتراك</a></div>
       <div class="helper"><span class="av"><svg aria-hidden="true"><use href="#falcon" fill="#CDA670"/></svg></span><div><b>تحتاج مساعدة في الاختيار؟</b><a class="lnk" data-book href="#book">احجز استشارة مجانية ١٥ دقيقة</a><a class="lnk" data-wa="help" href="#" style="font-size:13px;color:var(--sub)">أو كلمني واتساب</a></div></div>
+      </div>
+      <div class="sh-art" aria-hidden="true"><i class="r1"></i><i class="r2"></i><i class="r3"></i><span class="core"><svg><use href="#falcon" fill="#CDA670"/></svg></span><em class="t1">مواقع</em><em class="t2">متاجر سلة</em><em class="t3">أنظمة واشتراكات</em></div>
     </div>
     <nav class="chapters" aria-label="أقسام المنتجات"><ul id="chapters"></ul></nav>
   </div>
@@ -1859,7 +1883,7 @@ body.mcta-pad footer{padding-bottom:80px}
     <div class="wrap">
       <div class="shelf-h"><h2 id="allH">كل المنتجات. <span>اختر، خصّص، واطلب.</span></h2></div>
       <div class="cat-tabs" role="group" aria-label="تصفية" id="catTabs"></div>
-      <div class="grid" id="grid"></div>
+      <div class="grid" id="grid"></div><div class="g-more"><button class="btn line" type="button" id="gMore">عرض كل المنتجات</button></div>
     </div>
   </section>
 
@@ -2248,9 +2272,12 @@ function renderTabs(){ var t=$('catTabs'); t.textContent=''; [['all','الكل']
 function setFilter(f){ if(f===filter) return; var g=$('grid'); function run(){ filter=f; renderTabs(); renderGrid(true); }
   if(VT&&inView(g)){ [].forEach.call(g.children,function(c){ if(c.dataset.k) c.style.viewTransitionName='g-'+c.dataset.k; }); var t=document.startViewTransition(function(){ run(); [].forEach.call(g.children,function(c){ if(c.dataset.k) c.style.viewTransitionName='g-'+c.dataset.k; }); }); t.finished.then(function(){ [].forEach.call(g.children,function(c){ c.style.viewTransitionName=''; }); }); }
   else run(); }
-function renderGrid(now){ var g=$('grid'); g.textContent=''; var i=0;
-  PRODUCTS.filter(function(p){ return filter==='all'||p.cat===filter; }).forEach(function(p){
-    var c=el('article','gcard'+(now?'':' rv')); c.dataset.k=p.id; c.style.setProperty('--i',(i++)%3);
+var gridAll=false;
+function renderGrid(now){ var g=$('grid'); g.textContent=''; var i=0, list=PRODUCTS.filter(function(p){ return filter==='all'||p.cat===filter; });
+  g.classList.toggle('short',filter==='all'&&!gridAll&&list.length>8);
+  var mb=$('gMore'); if(mb){ mb.textContent='عرض كل المنتجات ('+list.length+')'; }
+  list.forEach(function(p,ix){
+    var c=el('article','gcard'+(now?'':' rv')+(ix>=6?' extra':'')); c.dataset.k=p.id; c.style.setProperty('--i',(i++)%3);
     var v=el('div','vis'); v.appendChild(mock(p.mock)); v.addEventListener('click',function(){ openProduct(p.id,v); }); c.appendChild(v);
     var bd=el('div','bd'); var sw=el('div','swatches'); (p.sw||[]).forEach(function(col){ var i_=el('i'); i_.style.background=col; sw.appendChild(i_); }); var tg=el('div','tg'); tg.appendChild(sw); if(p.tag) tg.appendChild(el('span','new',p.tag)); bd.appendChild(tg);
     bd.appendChild(el('h3',null,p.full)); bd.appendChild(el('p',null,p.short));
@@ -2321,6 +2348,7 @@ function renderBag(){ var body=$('bagBody'), ft=$('bagFt'); body.textContent='';
   body.appendChild(fld('تفاصيل تحب تضيفها (اختياري)','cNote',form.note,function(v){ form.note=v; },{area:true,ph:'مثال: عندي هوية جاهزة'}));
   var tb=$('bagTot'); tb.textContent=''; tb.appendChild(document.createTextNode(fmt(total())+' ')); tb.appendChild(el('small',null,'ر.س')); }
 function orderId(){ var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); }, A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r='', buf=new Uint32Array(4); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf); else for(var j=0;j<4;j++) buf[j]=Math.random()*1e9; for(var i=0;i<4;i++) r+=A[buf[i]%A.length]; return 'SD-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+r; }
+$('gMore').addEventListener('click',function(){ gridAll=true; $('grid').classList.remove('short'); this.parentNode.style.display='none'; var x=$('grid').querySelector('.gcard.extra'); if(x){ x.scrollIntoView({block:'center'}); var f=x.querySelector('button'); if(f) f.focus({preventScroll:true}); } });
 $('sendOrder').addEventListener('click',function(){ if(!form.name.trim()){ var i=$('cName'); $('cNameErr').hidden=false; i.setAttribute('aria-invalid','true'); i.focus(); return; }
   var id=orderId(), L=['طلب جديد من الموقع','رقم الطلب: '+id,'الاسم: '+form.name.trim()]; if(form.org.trim()) L.push('الجهة: '+form.org.trim()); L.push('القسم: متجر الموقع');
   L.push('الخدمات: '+bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; }).join('، ')); if(form.tl) L.push('الموعد: '+form.tl); L.push('الميزانية: تبدأ من '+fmt(total())+' ر.س'); if(form.note.trim()) L.push('التفاصيل: '+form.note.trim().replace(/\s*\n+\s*/g,' / '));
