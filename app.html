@@ -44,6 +44,7 @@
 .stamp.test{border-color:var(--warn);color:var(--warn)}
 @media print{@page{size:A4;margin:14mm}body{background:#fff}.noprint,.toast{display:none!important}.wrap{padding:0;max-width:none}.inv{box-shadow:none;-webkit-mask:none;mask:none;max-width:none;padding:0;color:#000}}
 .menu-av{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.trust{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:0 0 12px;font-size:13px;color:var(--mute,#6b6556)}.trust span{display:inline-flex;align-items:center;gap:6px}.trust svg{color:var(--gold,#8C6A36)}
 </style>
 </head>
 <body>
@@ -111,8 +112,11 @@
     var h = top('اشتراك جديد', !!S.me) + '<div class="col"><div class="steps" aria-label="الخطوة ' + ck.step + ' من ٣"><i class="on"></i><i class="' + (ck.step > 1 ? 'on' : '') + '"></i><i class="' + (ck.step > 2 ? 'on' : '') + '"></i></div>';
     if (P.mode === 'test') h += '<div class="panel soft small row" style="gap:8px">' + ic('alert', 18) + '<span><b>وضع تجريبي:</b> الدفع وهمي، والحساب يشتغل يوم واحد للتجربة.</span></div>';
     if (ck.step === 1) {
+      // ثقة قبل الاختيار: الاسترجاع وبدون سحب تلقائي والفاتورة والترخيص
+      h += '<div class="trust">' + [['refresh', '٧ أيام استرجاع كامل'], ['check', 'بدون سحب تلقائي'], ['receipt', 'فاتورة ضريبية لكل دفعة'], ['spark', 'مستقل موثّق · FL-609963534']].map(function (t) { return '<span>' + ic(t[0], 16) + E(t[1]) + '</span>'; }).join('') + '</div>';
       h += '<div class="panel stack"><h2>اختر نظامك</h2><div class="seg" role="group"><button type="button" data-x="period" data-v="m" aria-pressed="' + (ck.period === 'm') + '">شهري</button><button type="button" data-x="period" data-v="y" aria-pressed="' + (ck.period === 'y') + '">سنوي · شهرين مجانًا</button></div>' +
         '<div class="plans">' + planList().map(function (x) { return '<button type="button" class="plan" data-x="kind" data-v="' + x[0] + '" aria-pressed="' + (ck.kind === x[0]) + '"><span class="av" style="width:36px;height:36px">' + ic(KIND_IC[x[0]] || 'spark', 20) + '</span><b>' + E(x[1].title) + '</b><span>' + money(x[1][ck.period]) + '<span class="tiny muted"> / ' + (ck.period === 'y' ? 'سنة' : 'شهر') + '</span></span></button>'; }).join('') + '</div>' +
+        (ck.kind ? '<a class="small" href="/s/demo-' + E(ck.kind) + '" target="_blank" rel="noopener">جرّب ' + E((P.plans[ck.kind] || {}).title || 'النظام') + ' حي قبل ما تشترك ←</a>' : '') +
         '<a class="small" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('أبي دعوات إلكترونية لمناسبتي') + '" target="_blank" rel="noopener">تبي دعوات إلكترونية لمناسبة؟ نسعّرها لك حسب عدد الضيوف</a>' +
         '<button class="btn" data-x="next"' + (ck.kind ? '' : ' disabled') + '>التالي</button></div>';
     } else if (ck.step === 2) {
@@ -274,7 +278,7 @@
   }
 
   // ---------- التوجيه ----------
-  function loadMe() { return api('me', { slug: S.cur }).then(function (m) { S.me = m; S.cur = m.tenant.slug; LS.set('sd-cur', S.cur); return m; }, function (e) { S.me = null; throw e; }); }
+  function loadMe() { return api('me', { slug: S.cur }).then(function (m) { S.me = m; S.cur = m.tenant.slug; LS.set('sd-cur', S.cur); LS.set('sd-had', '1'); return m; }, function (e) { S.me = null; throw e; }); }
   function loadPlans() { if (S.plans) return Promise.resolve(S.plans); return fetch('/api/platform/plans', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { S.plans = j; return j; }); }
   function render() {
     var app = $('app'), q = new URLSearchParams(location.search), r = route();
@@ -294,6 +298,8 @@
     }
     if (S.me) { app.innerHTML = vDash(['billing', 'account'].indexOf(r.name) >= 0 ? r.name : 'home'); wire(); if (r.name === 'billing' && !S.plans) loadPlans(); return; }
     if (!S.checked) return;
+    // زائر أول مرة (ما عنده حساب على هالجهاز): نوديه للاشتراك مباشرة بدل شاشة الدخول
+    if (!S.flash && !LS.get('sd-had', '') && !r.name && !q.get('login')) { history.replaceState(null, '', '#start'); return render(); }
     app.innerHTML = vLogin(S.flash); S.flash = ''; wire();
   }
   function err(m) { var e = $('err'); if (e) { e.hidden = false; e.textContent = m; var p = e.closest('.panel'); if (p) { p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); } } else toast(m); }
