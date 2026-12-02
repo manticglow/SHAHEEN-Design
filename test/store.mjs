@@ -40,7 +40,7 @@ await t('pages, prices and sitemap follow the edits', async () => {
   const page = (p) => servePublic(new URL(ORIGIN + p), undefined, env.BOT_KV);
   let res = await page('/salla'); let h = await res.text();
   assert.match(h, /<title>ثيم سلة فاخر في جدة \| يبدأ من 4,900 ر.س/);
-  assert.match(h, /window.SD_STORE=\{"products":/);
+  assert.match(h, /<script type="application\/json" id="sd-store">\{"products":/);
   res = await page('/hr'); assert.equal(res.status, 404, 'hidden product has no page');
   h = await (await page('/sitemap.xml')).text(); assert.ok(!h.includes('/hr<'), 'hidden product not in sitemap'); assert.ok(h.includes('/salla<'));
   res = await page('/'); assert.equal(res.status, 200);

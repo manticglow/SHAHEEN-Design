@@ -43,14 +43,15 @@ ok('الاشتراك: السعر من الخادم مو من المتصفح، و
 r = await P('pay/confirm', { co }); assert.equal(r.j.status, 'pending');
 pays.set(g1, { id: g1, status: 'failed', amount: 14900, currency: 'SAR', metadata: { co, kind: 'sub' }, source: { type: 'creditcard', message: 'رفض البنك' } });
 r = await P('pay/confirm', { co }); assert.equal(r.j.status, 'failed'); assert.equal(r.j.message, 'رفض البنك');
-r = await P('checkout/attempt', { co }); const g2 = r.j.given_id; assert.notEqual(g2, g1);
+assert.equal((await P('checkout/attempt', { co })).s, 403, 'only the buyer device');
+r = await P('checkout/attempt', { co }, { cookie: coCookie }); const g2 = r.j.given_id; assert.notEqual(g2, g1);
 pays.set(g2, { id: g2, status: 'paid', amount: 100, currency: 'SAR', metadata: { co, kind: 'sub' }, source: { type: 'creditcard', company: 'mada' } });
 r = await P('pay/confirm', { co }); assert.notEqual(r.j.status, 'paid'); assert.equal(await env.BOT_KV.get('sd:tenant:ward-cafe'), null);
 ok('فشل الدفع يرجع رسالة البنك، ودفعة بمبلغ غلط ما تفعّل شي');
 
 pays.set(g2, { id: g2, status: 'paid', amount: 14900, currency: 'SAR', metadata: { co, kind: 'sub' }, source: { type: 'applepay' } });
 const res = await Promise.all(Array.from({ length: 20 }, () => P('pay/confirm', { co })));
-r = await P('pay/confirm', { co }); assert.equal(r.j.status, 'paid'); assert.equal(r.j.co.slug, 'ward-cafe'); assert.ok(r.j.co.invoice);
+r = await P('pay/confirm', { co }); assert.equal(r.j.status, 'paid'); assert.equal(r.j.co.slug, undefined, 'no business details without the buyer cookie');
 const t1 = await env.BOT_KV.get('sd:tenant:ward-cafe', 'json'); assert.equal(t1.status, 'active'); assert.equal(t1.until.slice(0, 10), '2026-12-18'); assert.equal(t1.pays.length, 1);
 const invs = [...env.BOT_KV.m.keys()].filter((k) => /^sd:inv:SD-/.test(k)); assert.equal(invs.length, 1); assert.equal(invs[0], 'sd:inv:SD-2026-000001');
 assert.ok(res.every((x) => !x.c), 'no login cookie without the checkout device cookie');
