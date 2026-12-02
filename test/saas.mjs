@@ -78,9 +78,12 @@ s = await T('reem-cafe', { op: 'item', data: { name: 'x', price: 1 }, auth: { st
 s = await T('reem-cafe', { op: 'staffDel', data: { id: sid }, auth: { owner: own1 } });
 s = await T('reem-cafe', { op: 'avail', data: { id: 'x' }, auth: { staff: stok } }); assert.equal(s.s, 401);
 ok('الموظف محصور في نشاطه وصلاحياته، ولو انحذف يطلع على طول');
-for (let i = 0; i < 8; i++) await T('reem-cafe', { op: 'staffPin', pin: String(5000 + i) }, { 'x-forwarded-for': '7.7.7.7' });
+for (let i = 0; i < 12; i++) await T('reem-cafe', { op: 'staffPin', pin: String(500000 + i) }, { 'x-forwarded-for': '7.7.7.7' });
 s = await T('reem-cafe', { op: 'staffPin', pin: '432198' }, { 'x-forwarded-for': '7.7.7.7' }); assert.equal(s.s, 429);
-ok('تخمين رموز الموظفين يتقفل بعد ٨ محاولات');
+for (let i = 0; i < 30; i++) await T('reem-cafe', { op: 'staffPin', pin: String(600000 + i) }, { 'x-forwarded-for': '8.8.' + i + '.8' });
+s = await T('reem-cafe', { op: 'staffPin', pin: '432198' }, { 'x-forwarded-for': '9.9.9.9' }); assert.equal(s.s, 429, 'shop-wide cap blocks fresh devices too');
+for (const k of [...env.BOT_KV.m.keys()]) if (k.startsWith('rl:sd:pin')) env.BOT_KV.m.delete(k);
+ok('تخمين رموز الموظفين يتقفل: ١٢ محاولة للجهاز، و٣٠ غلط للمحل كله من أي أجهزة');
 
 // --- خصوصية العملاء
 s = await T('reem-cafe', { op: 'join', data: { name: 'هند', phone: '0509998877' } }); const c1 = s.j.issued; const code = s.j.cards[0].code;

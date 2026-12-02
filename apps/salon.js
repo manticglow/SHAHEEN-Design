@@ -106,7 +106,7 @@
       svcDel: function (b) { if (confirm('حذف الخدمة؟')) K.run('serviceDel', { id: b.dataset.id }, 'انحذفت').then(function () { K.close(); }); },
       hours: function (f, d) { K.run('hours', { open: d.open, close: d.close, off: [].concat(d.off || []).map(Number), need: Number(d.need) }, 'انحفظ'); },
       staffAdd: function (f, d) { d.does = [].concat(d.does || []); K.run('staffAdd', d, 'تمت الإضافة'); },
-      lookupSheet: function () { K.sheet('<form class="stack" data-a="lookup"><h2>ادخلي لبطاقتك</h2><label class="f">رقم الجوال<input name="phone" type="tel" inputmode="numeric" required class="ltr"></label><label class="f">رمز البطاقة<input name="code" inputmode="numeric" required maxlength="4" class="ltr"></label><p class="tiny muted">' + (K.st.tenant.demo ? 'للتجربة: 0501112233 والرمز 1111' : 'الرمز يوصلك مع أول حجز') + '</p><button class="btn block">دخول</button></form>'); },
+      lookupSheet: function () { K.sheet('<form class="stack" data-a="lookup"><h2>ادخلي لبطاقتك</h2><label class="f">رقم الجوال<input name="phone" type="tel" inputmode="numeric" required class="ltr"></label><label class="f">رمز البطاقة<input name="code" inputmode="numeric" required maxlength="6" class="ltr"></label><p class="tiny muted">' + (K.st.tenant.demo ? 'للتجربة: 0501112233 والرمز 1111' : 'الرمز يوصلك مع أول حجز') + '</p><button class="btn block">دخول</button></form>'); },
       lookup: function (f, d) { K.api('lookup', {}, { phone: d.phone, code: d.code }).then(function (j) { K.addCust(j.issued.id, j.issued.token); K.close(); K.refresh(); }, function (e) { K.toast(e.error); }); }
     }
   });

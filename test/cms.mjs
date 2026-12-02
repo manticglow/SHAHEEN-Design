@@ -154,7 +154,7 @@ await t('owner password has a global limit across many IPs', async () => {
   for (let i = 0; i < 30; i++) await call('/api/login', { method: 'POST', body: { password: 'nope' }, ip: '8.8.' + i + '.1' });
   const r = await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '6.6.6.6' });
   assert.equal(r.status, 429);
-  env.BOT_KV.m.delete('login:fail:owner');
+  for (const k of [...env.BOT_KV.m.keys()]) if (k.startsWith('rl:sd:login:owner')) env.BOT_KV.m.delete(k);
   assert.equal((await call('/api/login', { method: 'POST', body: { password: env.ADMIN_PASSWORD }, ip: '6.6.6.6' })).status, 200);
 });
 console.log(`\n${n} passed`);

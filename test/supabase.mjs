@@ -52,7 +52,7 @@ await t('admin page and public content through the Vercel routes', async () => {
 let cookie;
 await t('login works; rate limit is stored in Supabase by real client IP', async () => {
   assert.equal((await call('/api/login', { method: 'POST', body: { password: 'no' } })).status, 401);
-  assert.ok(rows.has('login:fail:5.5.5.5'));
+  assert.ok([...rows.keys()].some((k) => k.startsWith('rl:sd:login:ip:5.5.5.5')));
   const r = await call('/api/login', { method: 'POST', body: { password: 'pw-123456' } }); assert.equal(r.status, 200);
   cookie = r.headers.get('set-cookie').split(';')[0];
   const me = await (await call('/api/me', { cookie })).json(); assert.equal(me.siteUrl, O);
