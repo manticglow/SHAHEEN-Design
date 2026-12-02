@@ -19,8 +19,8 @@ ID_LINE = 'الخدمات مقدمة من عبدالرحمن فهد يوسف ش�
 def page(slug, title, desc, body, en, extra=''):
     return f'''<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} | شاهين ديزاين</title><meta name="description" content="{desc}"><link rel="canonical" href="https://www.shaheendesign.sa/{slug}">
-<link rel="icon" href="/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/fonts/site/fonts.css"><style>{CSS}</style></head><body>
 <header><div class="bar"><a href="/"><img src="/favicon.svg" alt="">شاهين ديزاين</a><nav>{NAV}</nav></div></header>
 <main><h1>{title}</h1><p class="up">آخر تحديث: {UPDATED}</p>{body}<section class="en">{en}</section></main>
 <footer><div class="fl">{NAV_FOOT}</div><p>{ID_LINE}</p>© ٢٠٢٦ شاهين ديزاين · <a href="/">الرئيسية</a><a href="/book">احجز استشارة</a></footer>{extra}</body></html>'''

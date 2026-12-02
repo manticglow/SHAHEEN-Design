@@ -1510,7 +1510,7 @@ body.mcta-pad footer{padding-bottom:80px}
   try{ seen=sessionStorage.getItem('sd-ld')==='1'; }catch(e){}
   if(seen){ d.classList.add('ld-skip'); return; }
   function done(){ var el=document.getElementById('ld'); if(!el||el.classList.contains('out')) return;
-    setTimeout(function(){ el.classList.add('out'); try{ sessionStorage.setItem('sd-ld','1'); }catch(e){} setTimeout(function(){ el.remove(); },1100); },Math.max(0,1300-(Date.now()-t0))); }
+    setTimeout(function(){ el.classList.add('out'); try{ sessionStorage.setItem('sd-ld','1'); }catch(e){} setTimeout(function(){ el.remove(); },1100); },Math.max(0,600-(Date.now()-t0))); } // مقدمة الشعار أقصر: المحتوى يبان أسرع
   // ما ننتظر تحميل كل الصور: أول ما تجهز الصفحة تبدأ الحركة، عشان المحتوى يظهر أسرع
   if(document.readyState!=='loading') done(); else document.addEventListener('DOMContentLoaded',done);
   setTimeout(done,2500);
@@ -2388,7 +2388,10 @@ function flyContent(key){ flyIn.textContent='';
 function openFly(key,btn){ if(flyKey===key) return; clearTimeout(flyT); flyKey=key; document.querySelectorAll('[data-fly],#searchBtn').forEach(function(b){ b.setAttribute('aria-expanded',String(b===btn)); });
   flyOut.classList.remove('on'); flyContent(key); flyOut.setAttribute('aria-hidden','false'); flyOut.style.height=flyIn.scrollHeight+'px'; requestAnimationFrame(function(){ flyOut.classList.add('on'); }); dim.classList.add('on'); gnav.classList.add('open'); }
 function closeFly(){ clearTimeout(flyT); if(!flyKey) return; flyKey=null; flyOut.classList.remove('on'); flyOut.style.height='0'; flyOut.setAttribute('aria-hidden','true'); dim.classList.remove('on'); gnav.classList.remove('open'); document.querySelectorAll('[data-fly],#searchBtn').forEach(function(b){ b.setAttribute('aria-expanded','false'); }); }
-document.querySelectorAll('[data-fly]').forEach(function(b){ b.addEventListener('mouseenter',function(){ clearTimeout(flyT); flyT=setTimeout(function(){ openFly(b.dataset.fly,b); },120); }); b.addEventListener('click',function(){ flyKey===b.dataset.fly?closeFly():openFly(b.dataset.fly,b); }); });
+document.querySelectorAll('[data-fly]').forEach(function(b){ b.setAttribute('aria-controls','flyOut'); b.addEventListener('mouseenter',function(){ clearTimeout(flyT); flyT=setTimeout(function(){ openFly(b.dataset.fly,b); },120); }); b.addEventListener('click',function(e){ if(flyKey===b.dataset.fly){ closeFly(); return; } openFly(b.dataset.fly,b);
+  // من الكيبورد (Enter/Space): ننقل التركيز لأول رابط في القائمة، وEscape يرجعنا للزر
+  if(e.detail===0) setTimeout(function(){ var f=flyIn.querySelector('a,button,input'); if(f) f.focus(); },60); }); });
+flyOut.addEventListener('keydown',function(e){ if(e.key==='Escape'&&flyKey){ var k=flyKey; closeFly(); var b=document.querySelector('[data-fly="'+k+'"]'); if(b) b.focus(); } });
 document.querySelectorAll('#gmenu a').forEach(function(a){ a.addEventListener('mouseenter',function(){ clearTimeout(flyT); flyT=setTimeout(closeFly,150); }); });
 gnav.addEventListener('mouseleave',function(){ if(flyKey!=='search'){ flyT=setTimeout(closeFly,250); } }); flyOut.addEventListener('mouseenter',function(){ clearTimeout(flyT); }); flyOut.addEventListener('mouseleave',function(){ if(flyKey!=='search') flyT=setTimeout(closeFly,200); });
 dim.addEventListener('click',function(){ closeFly(); closeMenu(); });
