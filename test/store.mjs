@@ -39,7 +39,7 @@ await t('saving edits keeps history', async () => {
 await t('pages, prices and sitemap follow the edits', async () => {
   const page = (p) => servePublic(new URL(ORIGIN + p), undefined, env.BOT_KV);
   let res = await page('/salla'); let h = await res.text();
-  assert.match(h, /<title>ثيم سلة فاخر في جدة \| يبدأ من 4,900 ر.س/);
+  assert.match(h, /<title>ثيم سلة فاخر في جدة \| اطلب عرض سعر/); assert.doesNotMatch(h, /<title>[^<]*ر\.س/, 'no price in title');
   assert.match(h, /<script type="application\/json" id="sd-store">\{"products":/);
   res = await page('/hr'); assert.equal(res.status, 404, 'hidden product has no page');
   h = await (await page('/sitemap.xml')).text(); assert.ok(!h.includes('/hr<'), 'hidden product not in sitemap'); assert.ok(h.includes('/salla<'));
@@ -47,6 +47,6 @@ await t('pages, prices and sitemap follow the edits', async () => {
 });
 await t('site works without database', async () => {
   const res = await servePublic(new URL(ORIGIN + '/salla')); assert.equal(res.status, 200);
-  assert.match(await res.text(), /يبدأ من 4,500/);
+  const tx = await res.text(); assert.match(tx, /ثيم سلة مخصص في جدة \| اطلب عرض سعر/); assert.doesNotMatch(tx, /"price":/, 'no price in structured data');
 });
 console.log(`store: ${n} passed`);

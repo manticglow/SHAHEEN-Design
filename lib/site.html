@@ -207,6 +207,11 @@ button{cursor:pointer;background:none;border:0}
 .acard .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:8px}
 .acard .row b{font-family:var(--mono);font-weight:500;font-size:16px;direction:ltr}
 .acard .row b span{font-family:var(--ar);font-size:12px;color:var(--mute);font-weight:400}
+.acard .row .q{font-size:12.5px;color:var(--mute)}
+.pcard .pr.q{font-weight:600;color:var(--g2)}
+.gcard .price.q b{font-family:var(--ar);font-size:15px;font-weight:700;direction:rtl;text-align:right;letter-spacing:0}
+.summary .sl b{font-family:var(--ar);letter-spacing:0}
+.tt.q b{font-family:var(--ar)!important;font-size:18px!important;letter-spacing:0!important}
 
 /* engineering */
 .eng{margin-top:clamp(72px,9vw,120px);background:#000;color:#F5F5F7;padding-block:clamp(72px,9vw,120px);position:relative;overflow:hidden}
@@ -320,7 +325,7 @@ footer .wrap{max-width:1024px}
 .gcard.cust h3{font-size:26px;line-height:1.2}
 .gcard.cust p{color:#A1A1A6}
 .pp-bar .tot{margin-inline-start:auto;font-size:13px;color:var(--sub)}
-.pp-bar .tot b{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--ink);margin-inline-start:4px}
+.pp-bar .tot b{font-family:var(--ar);font-size:14px;font-weight:600;color:var(--ink);margin-inline-start:4px}
 .pp-x{width:36px;height:36px;border-radius:50%;background:#E8E8ED;display:grid;place-items:center;color:var(--sub)}
 .pp-x:hover{color:var(--ink)}.pp-x svg{width:16px;height:16px}
 .pp-main{max-width:1180px;margin:0 auto;padding:36px 22px 120px;display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:start}
@@ -1961,7 +1966,7 @@ body.mcta-pad footer{padding-bottom:80px}
   <section class="shelf" id="faq" aria-labelledby="faqH">
     <div class="wrap"><div class="shelf-h" style="justify-content:center;text-align:center"><h2 id="faqH">أسئلة شائعة.</h2></div>
       <div class="faq">
-        <details><summary>هل السعر المكتوب هو السعر النهائي؟</summary><p>السعر المكتوب بداية المنتج حسب الباقة. بعد ما ترسل طلبك نتكلم عن التفاصيل، وتستلم عرض سعر مكتوب بالسعر النهائي قبل أي دفع.</p></details>
+        <details><summary>كيف أعرف السعر؟</summary><p>كل مشروع يختلف حسب احتياجك، فما نكتب سعر ثابت. اختر المنتج والباقة واطلب عرض سعر، ويوصلك عرض مكتوب بالسعر النهائي والمدة قبل أي دفع.</p></details>
         <details><summary>هل الموقع أو النظام يصير ملكي؟</summary><p>إيه. بعد السداد الكامل تستلم الكود وبيانات الدخول، والدومين يتسجل باسمك.</p></details>
         <details><summary>هل أشوف التصميم قبل البرمجة؟</summary><p>إيه. نصمم الشاشات أول وتعتمدها، وبعدها نبدأ البرمجة.</p></details>
         <details><summary>كيف الدفع؟</summary><p>تحويل بنكي على دفعتين: الأولى عند توقيع العقد، والثانية عند التسليم، مع فاتورة لكل دفعة.</p><div id="bank" hidden style="padding-bottom:22px;display:grid;gap:6px;font-size:15px"></div></details>
@@ -1983,7 +1988,7 @@ body.mcta-pad footer{padding-bottom:80px}
 <footer>
   <div class="wrap">
     <div class="fine">
-      <p>١. الأسعار المعروضة أسعار بداية بالريال السعودي، والسعر النهائي يتحدد في عرض سعر مكتوب بعد فهم الاحتياج.</p>
+      <p>١. الأسعار تتحدد في عرض سعر مكتوب بالريال السعودي بعد فهم الاحتياج، وما فيه أي التزام قبل الموافقة عليه.</p>
       <p>٢. التصاميم المعروضة في المتجر نماذج توضيحية لأسلوب المنتجات، والأسماء والأرقام فيها افتراضية.</p>
       <p>٣. الخدمات مقدمة من عبدالرحمن فهد يوسف شاهين، مستقل مسجّل بوثيقة العمل الحر <span class="mono" data-lic="id"></span>.</p>
     </div>
@@ -2001,14 +2006,14 @@ body.mcta-pad footer{padding-bottom:80px}
 
 <!-- product page -->
 <div class="pp" id="pp" role="dialog" aria-modal="true" aria-labelledby="ppH" aria-hidden="true">
-  <div class="pp-bar"><div class="in"><button class="pp-x" type="button" data-close aria-label="رجوع"><svg><use href="#i-x"/></svg></button><b id="ppBarName"></b><span class="tot">المجموع <b id="ppBarTot"></b></span><button class="btn ink sm" type="button" id="ppBarAdd">أضف للحقيبة</button></div></div>
+  <div class="pp-bar"><div class="in"><button class="pp-x" type="button" data-close aria-label="رجوع"><svg><use href="#i-x"/></svg></button><b id="ppBarName"></b><span class="tot"><b id="ppBarTot">اطلب عرض سعر</b></span><button class="btn ink sm" type="button" id="ppBarAdd">أضف للطلب</button></div></div>
   <div class="pp-main">
     <div class="pp-head"><span class="eyebrow" id="ppCat"></span><h2 id="ppH"></h2><p id="ppDesc"></p></div>
     <div class="gallery"><div class="g-stage" id="ppVis"></div><div class="g-feats" id="ppFeats"></div><button type="button" class="lnk" id="ppDemo" style="margin-top:14px;font-size:15px">شاهد النموذج كامل قسم قسم</button></div>
     <div class="cfg">
       <div class="step"><h3>اختر الباقة. <span>وش يناسب حجم شغلك؟</span></h3><div class="opts" id="ppTiers" role="radiogroup" aria-label="الباقة"></div></div>
       <div class="step"><h3>إضافات. <span>اختيارية.</span></h3><div class="opts" id="ppAdds"></div></div>
-      <div class="summary"><div class="sl"><span>الباقة</span><b id="sTier"></b></div><div class="sl"><span>الإضافات</span><b id="sAdds"></b></div><div class="sl"><span>مدة التنفيذ</span><span id="sDays"></span></div><div class="tt"><span>المجموع المبدئي</span><b id="sTot"></b></div><button class="btn ink" type="button" id="ppAdd">أضف للحقيبة</button><p class="note">السعر مبدئي حسب الباقة، والسعر النهائي يوصلك في عرض سعر مكتوب قبل أي دفعة.</p><a class="bk-cta" data-book="cur" href="#book"><svg aria-hidden="true"><use href="#i-cal"/></svg>مو متأكد؟ احجز استشارة مجانية ١٥ دقيقة</a></div>
+      <div class="summary"><div class="sl"><span>الباقة</span><b id="sTier"></b></div><div class="sl"><span>الإضافات</span><b id="sAdds"></b></div><div class="sl"><span>مدة التنفيذ</span><span id="sDays"></span></div><div class="tt q"><span>السعر</span><b id="sTot">بعرض سعر</b></div><button class="btn ink" type="button" id="ppAdd">أضف لطلب عرض السعر</button><p class="note">ما نكتب أسعار ثابتة لأن كل مشروع يختلف. يوصلك عرض سعر مكتوب بالسعر النهائي قبل أي دفعة.</p><a class="bk-cta" data-book="cur" href="#book"><svg aria-hidden="true"><use href="#i-cal"/></svg>مو متأكد؟ احجز استشارة مجانية ١٥ دقيقة</a></div>
     </div>
   </div>
 </div>
@@ -2017,7 +2022,7 @@ body.mcta-pad footer{padding-bottom:80px}
 <aside class="bag" id="bag" role="dialog" aria-modal="true" aria-labelledby="bagH" aria-hidden="true">
   <div class="b-hd"><h2 id="bagH">حقيبتك.</h2><button class="x" type="button" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></div>
   <div class="b-body" id="bagBody"></div>
-  <div class="b-ft" id="bagFt"><div class="b-tot"><span>المجموع المبدئي</span><b id="bagTot"></b></div><button class="btn ink" type="button" id="sendOrder"><svg aria-hidden="true"><use href="#i-wa"/></svg>أرسل الطلب على الواتساب</button><p class="b-note">ما فيه دفع الحين. يوصلك عرض سعر وعقد قبل أي دفعة.</p></div>
+  <div class="b-ft" id="bagFt"><button class="btn ink" type="button" id="sendOrder"><svg aria-hidden="true"><use href="#i-wa"/></svg>اطلب عرض سعر على الواتساب</button><p class="b-note">ما فيه دفع الحين. يوصلك عرض سعر مكتوب وعقد قبل أي دفعة.</p></div>
 </aside>
 <div class="bkd" id="book" role="dialog" aria-modal="true" aria-labelledby="bkH" aria-hidden="true">
   <div class="bk-hd"><span class="av"><svg aria-hidden="true"><use href="#falcon" fill="#CDA670"/></svg></span><div><h2 id="bkH">استشارة مجانية مع عبدالرحمن</h2><p>١٥ دقيقة نفهم فيها وش تحتاج، وننصحك بالأنسب لك.</p></div><button class="x" type="button" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></div>
@@ -2254,13 +2259,13 @@ function paddles(){ document.querySelectorAll('.shelf-wrap').forEach(function(w)
   if(padIO){ w._upd=upd; padIO.observe(w); } else { w._near=1; upd(); } }); }
 var padIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){ es.forEach(function(e){ e.target._near=e.isIntersecting; if(e.isIntersecting&&e.target._upd) e.target._upd(); }); },{rootMargin:'400px 0px'}):null;
 PRODUCTS.slice(0,6).forEach(function(p,i){ var c=el('div','pcard '+(p.card||'light')+' rv'); c.style.setProperty('--i',i); c.tabIndex=0; c.setAttribute('role','button');
-  var tx=el('div','tx'); if(p.tag) tx.appendChild(el('span','eyebrow',p.tag)); tx.appendChild(el('h3',null,p.hook)); tx.appendChild(el('p',null,p.full)); var pr=el('p','pr'); pr.appendChild(document.createTextNode('يبدأ من ')); pr.appendChild(el('b',null,fmt(p.price))); pr.appendChild(document.createTextNode(' ر.س')); tx.appendChild(pr); c.appendChild(tx);
+  var tx=el('div','tx'); if(p.tag) tx.appendChild(el('span','eyebrow',p.tag)); tx.appendChild(el('h3',null,p.hook)); tx.appendChild(el('p',null,p.full)); tx.appendChild(el('p','pr q','اطلب عرض سعر')); c.appendChild(tx);
   var v=el('div','vis'); v.appendChild(mock(p.mock)); c.appendChild(v);
   var q=el('span','quick btn sm '+(p.card==='dark'?'gold':'ink'),'خصّص'); q.setAttribute('aria-hidden','true'); c.appendChild(q);
   function go(){ openProduct(p.id,c); } c.addEventListener('click',go); c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
   $('latest').appendChild(c); observe(c); });
 VALUES.forEach(function(v,i){ var c=el('div','vcard rv'); c.style.setProperty('--i',i); c.appendChild(icon(v[0])); c.appendChild(html(el('h3'),v[1])); c.appendChild(el('p',null,v[2])); $('values').appendChild(c); observe(c); });
-ADDONS.forEach(function(a,i){ var c=el('div','acard rv'); c.style.setProperty('--i',i); c.appendChild(icon(a.icon)); c.appendChild(el('h3',null,a.name)); c.appendChild(el('p',null,a.desc)); var r=el('div','row'); var b=el('b'); b.appendChild(document.createTextNode(fmt(a.price)+' ')); b.appendChild(el('span',null,'ر.س'+(a.unit?' '+a.unit:''))); r.appendChild(b); r.appendChild(addonBtn(a)); c.appendChild(r); $('addons').appendChild(c); observe(c); });
+ADDONS.forEach(function(a,i){ var c=el('div','acard rv'); c.style.setProperty('--i',i); c.appendChild(icon(a.icon)); c.appendChild(el('h3',null,a.name)); c.appendChild(el('p',null,a.desc)); var r=el('div','row'); r.appendChild(el('span','q',a.unit?(a.unit.indexOf('سنة')>-1?'اشتراك سنوي':'اشتراك شهري'):'ضمن عرض السعر')); r.appendChild(addonBtn(a)); c.appendChild(r); $('addons').appendChild(c); observe(c); });
 WORKS.forEach(function(x,i){ var c=el('article','wk rv'); c.style.setProperty('--i',i); c.style.setProperty('--b',x.bg); c.style.setProperty('--t',x.fg); c.style.setProperty('--d',x.disc);
   var top=el('div'); top.appendChild(el('span','k',x.kind)); top.appendChild(el('div','nm',x.name)); c.appendChild(top);
   if(x.logo){ var d=el('div','disc'); var im=new Image(60,60); im.alt=''; im.loading='lazy'; im.decoding='async'; im.onerror=function(){ d.remove(); }; im.src=x.logo; d.appendChild(im); c.appendChild(d); } else c.appendChild(el('div'));
@@ -2281,7 +2286,7 @@ function renderGrid(now){ var g=$('grid'); g.textContent=''; var i=0, list=PRODU
     var v=el('div','vis'); v.appendChild(mock(p.mock)); v.addEventListener('click',function(){ openProduct(p.id,v); }); c.appendChild(v);
     var bd=el('div','bd'); var sw=el('div','swatches'); (p.sw||[]).forEach(function(col){ var i_=el('i'); i_.style.background=col; sw.appendChild(i_); }); var tg=el('div','tg'); tg.appendChild(sw); if(p.tag) tg.appendChild(el('span','new',p.tag)); bd.appendChild(tg);
     bd.appendChild(el('h3',null,p.full)); bd.appendChild(el('p',null,p.short));
-    var r=el('div','row'); var pr=el('div','price'); pr.appendChild(document.createTextNode('يبدأ من')); pr.appendChild(el('b',null,fmt(p.price)+' ر.س')); if(SUBS[p.id]) pr.appendChild(el('small','mo','أو '+fmt(SUBS[p.id][1])+' ر.س/شهر')); r.appendChild(pr);
+    var r=el('div','row'); var pr=el('div','price q'); pr.appendChild(el('b',null,'اطلب عرض سعر')); if(SUBS[p.id]) pr.appendChild(el('small','mo','أو اشتراك شهري جاهز')); r.appendChild(pr);
     var b=el('button','btn ink sm','اختر'); b.type='button'; b.setAttribute('aria-label','اختر '+p.full); b.addEventListener('click',function(){ openProduct(p.id,b); }); r.appendChild(b); bd.appendChild(r); c.appendChild(bd);
     g.appendChild(c); observe(c); });
   var cu=el('article','gcard cust'+(now?'':' rv')); cu.dataset.k='custom'; cu.style.setProperty('--i',i%3); var f=icon('falcon'); f.setAttribute('class','f'); f.querySelector('use').setAttribute('fill','#CDA670'); cu.appendChild(f);
@@ -2305,22 +2310,22 @@ function openProduct(id,from){ var p=byId[id]; cur=p; sel={tier:'t2',adds:{}};
   var v=$('ppVis'); v.textContent=''; v.appendChild(mock(p.mock));
   var f=$('ppFeats'); f.textContent=''; p.feats.forEach(function(x){ var d=el('div'); d.appendChild(el('b',null,x[0])); d.appendChild(document.createTextNode(x[1])); f.appendChild(d); });
   var T=$('ppTiers'); T.textContent='';
-  var sb=SUBS[p.id]; if(sb){ var so=el('div','subopt'); var tx=el('div'); tx.appendChild(el('span','k','أو بالاشتراك الشهري')); tx.appendChild(el('b',null,fmt(sb[1])+' ر.س / شهر')); tx.appendChild(el('small',null,'يشتغل اليوم بنفس الهوية الجاهزة، بدون عقد، و٧ أيام استرجاع كامل.')); so.appendChild(tx);
+  var sb=SUBS[p.id]; if(sb){ var so=el('div','subopt'); var tx=el('div'); tx.appendChild(el('span','k','أو بالاشتراك الشهري')); tx.appendChild(el('b',null,'نظام جاهز تبدأ فيه اليوم')); tx.appendChild(el('small',null,'يشتغل اليوم بنفس الهوية الجاهزة، بدون عقد، و٧ أيام استرجاع كامل.')); so.appendChild(tx);
     var ac=el('div','acts'); var go=el('a','btn ink sm','اشترك الحين'); go.href='/app#start/'+sb[0]; ac.appendChild(go); var tr=el('a','lnk','جرّبه حي'); tr.href='/s/demo-'+sb[0]; tr.target='_blank'; tr.rel='noopener'; ac.appendChild(tr); so.appendChild(ac); T.appendChild(so); T.appendChild(el('p','subor','أو نبنيه لك خاص بهويتك:')); }
   p.tiers.forEach(function(t){ var lb=el('label','opt'); var r=el('input'); r.type='radio'; r.name='tier'; r.value=t.id; r.checked=sel.tier===t.id; r.addEventListener('change',function(){ sel.tier=t.id; summary(); });
-    var bx=el('span','box'); var top=el('span','top'); top.appendChild(el('b',null,t.name)); top.appendChild(el('span','pr',fmt(t.price)+' ر.س')); bx.appendChild(top); bx.appendChild(el('small',null,t.sub.replace(/\.$/,'')+' · '+t.days+' · '+t.support));
+    var bx=el('span','box'); var top=el('span','top'); top.appendChild(el('b',null,t.name)); bx.appendChild(top); bx.appendChild(el('small',null,t.sub.replace(/\.$/,'')+' · '+t.days+' · '+t.support));
     var ul=el('ul'); t.items.forEach(function(x){ ul.appendChild(el('li',null,x)); }); bx.appendChild(ul);
     lb.appendChild(r); lb.appendChild(bx); if(t.rec) lb.appendChild(el('span','rec','موصى فيه')); T.appendChild(lb); });
   var A=$('ppAdds'); A.textContent='';
   ADDONS.forEach(function(a){ var lb=el('label','opt add'); var c=el('input'); c.type='checkbox'; c.checked=!!sel.adds[a.id]; c.addEventListener('change',function(){ sel.adds[a.id]=c.checked; summary(); });
-    var bx=el('span','box'); var ic=icon(a.icon); ic.setAttribute('class','ic'); bx.appendChild(ic); var t=el('span','t'); t.appendChild(el('b',null,a.name)); t.appendChild(el('small',null,'+ '+fmt(a.price)+' ر.س'+(a.unit?' '+a.unit:'')+' · '+a.desc)); bx.appendChild(t); var ck=el('span','chk'); ck.appendChild(icon('i-check')); bx.appendChild(ck);
+    var bx=el('span','box'); var ic=icon(a.icon); ic.setAttribute('class','ic'); bx.appendChild(ic); var t=el('span','t'); t.appendChild(el('b',null,a.name)); t.appendChild(el('small',null,a.desc)); bx.appendChild(t); var ck=el('span','chk'); ck.appendChild(icon('i-check')); bx.appendChild(ck);
     lb.appendChild(c); lb.appendChild(bx); A.appendChild(lb); });
   summary(true);
   openPP(from);
 }
 var shown=0;
 function calc(){ var t=tierOf(cur,sel.tier), base=t.price, ad=0; ADDONS.forEach(function(a){ if(sel.adds[a.id]) ad+=a.price; }); return {base:base,ad:ad,tot:base+ad,t:t}; }
-function summary(instant){ var c=calc(); $('sTier').textContent=c.t.name+' · '+fmt(c.base); $('sDays').textContent=c.t.days; $('sAdds').textContent=c.ad?fmt(c.ad):'—';
+function summary(instant){ var c=calc(); $('sTier').textContent=c.t.name; $('sDays').textContent=c.t.days; var an=ADDONS.filter(function(a){ return sel.adds[a.id]; }).length; $('sAdds').textContent=an?(an===1?'إضافة وحدة':an===2?'إضافتين':an+' إضافات'):'—'; return;
   var to=c.tot, from=instant?to:shown, t0=performance.now(), d=RM||instant?0:450;
   function f(now){ var k=d?Math.min(1,(now-t0)/d):1; k=1-Math.pow(1-k,3); var v=round(from+(to-from)*k); var s=$('sTot'); s.textContent=''; s.appendChild(document.createTextNode(fmt(v)+' ')); s.appendChild(el('small',null,'ر.س')); $('ppBarTot').textContent=fmt(v)+' ر.س'; if(k<1) requestAnimationFrame(f); }
   requestAnimationFrame(f); shown=to; }
@@ -2338,7 +2343,7 @@ function renderBag(){ var body=$('bagBody'), ft=$('bagFt'); body.textContent='';
   if(!bag.length){ var e=el('div','b-empty'); e.appendChild(icon('i-bag')); e.appendChild(el('p',null,'حقيبتك فاضية.')); var go=el('a','lnk','تسوّق المنتجات'); go.href='#all'; go.addEventListener('click',closeAll); e.appendChild(go); body.appendChild(e); return; }
   bag.forEach(function(k){ var it=itemOf(k); var r=el('div','bi'); var th; if(it.mock){ th=el('div','th'); th.appendChild(mock(it.mock)); } else { th=el('div','th ad'); th.appendChild(icon(it.icon)); } r.appendChild(th);
     var t=el('div'); t.appendChild(el('b',null,it.name)); t.appendChild(el('small',null,it.sub)); var rm=el('button','rm','إزالة'); rm.type='button'; rm.addEventListener('click',function(){ bag.splice(bag.indexOf(k),1); save(); setDot(); syncAll(); }); t.appendChild(rm); r.appendChild(t);
-    r.appendChild(el('span','p',fmt(it.price))); body.appendChild(r); });
+    body.appendChild(r); });
   function fld(lbl,id,val,on,o){ var f=el('div','fld'); var l=el('label',null,lbl); l.htmlFor=id; var i=el(o&&o.area?'textarea':'input'); i.id=id; i.value=val; if(o&&o.ac) i.autocomplete=o.ac; if(o&&o.ph) i.placeholder=o.ph; i.addEventListener('input',function(){ on(i.value); }); f.appendChild(l); f.appendChild(i); return f; }
   var f1=fld('اسمك','cName',form.name,function(v){ form.name=v; $('cNameErr').hidden=true; },{ac:'name'}); var er=el('span','err','اكتب اسمك عشان أعرف أخاطبك'); er.id='cNameErr'; er.hidden=true; f1.appendChild(er); f1.querySelector('input').setAttribute('aria-describedby','cNameErr'); body.appendChild(f1);
   body.appendChild(fld('الجهة أو البراند (اختياري)','cOrg',form.org,function(v){ form.org=v; },{ac:'organization'}));
@@ -2346,12 +2351,12 @@ function renderBag(){ var body=$('bagBody'), ft=$('bagFt'); body.textContent='';
   var f3=el('div','fld'); f3.setAttribute('role','radiogroup'); f3.setAttribute('aria-labelledby','tlL'); var l3=el('span','lb','متى تحتاجه؟'); l3.id='tlL'; f3.appendChild(l3); var ch=el('div','chips');
   TIMELINES.forEach(function(t){ var lb=el('label','chip'); var r=el('input'); r.type='radio'; r.name='tl'; r.value=t; r.checked=form.tl===t; r.addEventListener('change',function(){ form.tl=t; }); lb.appendChild(r); lb.appendChild(el('span',null,t)); ch.appendChild(lb); }); f3.appendChild(ch); body.appendChild(f3);
   body.appendChild(fld('تفاصيل تحب تضيفها (اختياري)','cNote',form.note,function(v){ form.note=v; },{area:true,ph:'مثال: عندي هوية جاهزة'}));
-  var tb=$('bagTot'); tb.textContent=''; tb.appendChild(document.createTextNode(fmt(total())+' ')); tb.appendChild(el('small',null,'ر.س')); }
+  }
 function orderId(){ var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); }, A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r='', buf=new Uint32Array(4); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf); else for(var j=0;j<4;j++) buf[j]=Math.random()*1e9; for(var i=0;i<4;i++) r+=A[buf[i]%A.length]; return 'SD-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+r; }
 $('gMore').addEventListener('click',function(){ gridAll=true; $('grid').classList.remove('short'); this.parentNode.style.display='none'; var x=$('grid').querySelector('.gcard.extra'); if(x){ x.scrollIntoView({block:'center'}); var f=x.querySelector('button'); if(f) f.focus({preventScroll:true}); } });
 $('sendOrder').addEventListener('click',function(){ if(!form.name.trim()){ var i=$('cName'); $('cNameErr').hidden=false; i.setAttribute('aria-invalid','true'); i.focus(); return; }
-  var id=orderId(), L=['طلب جديد من الموقع','رقم الطلب: '+id,'الاسم: '+form.name.trim()]; if(form.org.trim()) L.push('الجهة: '+form.org.trim()); L.push('القسم: متجر الموقع');
-  L.push('الخدمات: '+bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; }).join('، ')); if(form.tl) L.push('الموعد: '+form.tl); L.push('الميزانية: تبدأ من '+fmt(total())+' ر.س'); if(form.note.trim()) L.push('التفاصيل: '+form.note.trim().replace(/\s*\n+\s*/g,' / '));
+  var id=orderId(), L=['طلب عرض سعر من الموقع','رقم الطلب: '+id,'الاسم: '+form.name.trim()]; if(form.org.trim()) L.push('الجهة: '+form.org.trim()); L.push('القسم: متجر الموقع');
+  L.push('الخدمات: '+bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; }).join('، ')); if(form.tl) L.push('الموعد: '+form.tl); L.push('المطلوب: عرض سعر'); if(form.note.trim()) L.push('التفاصيل: '+form.note.trim().replace(/\s*\n+\s*/g,' / '));
   if(window.sdTrack) sdTrack('Lead',{value:total(),currency:'SAR'});
   // نحفظ الطلب عندنا بنفس اللحظة (بدون ما نأخر فتح الواتساب)، فلو ما أرسل الرسالة الطلب يوصلنا برضو
   try{ fetch('/api/order',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({id:id,name:form.name.trim(),org:form.org.trim(),phone:form.phone.trim(),timeline:form.tl,note:form.note.trim(),total:total(),services:bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; })})}).catch(function(){}); }catch(e){}
@@ -2404,15 +2409,15 @@ function flyContent(key){ flyIn.textContent='';
   var F=FLY[key], ps=PRODUCTS.filter(function(p){ return p.cat===key; });
   function link(txt,id,d){ var a=el('a'); a.href='#'; a.addEventListener('click',function(e){ e.preventDefault(); closeFly(); openProduct(id,a); }); if(txt) a.textContent=txt; return a; }
   function li(child,d){ var l=el('li'); l.style.transitionDelay=d+'ms'; l.appendChild(child); return l; }
-  // 1) منتجات القسم مع سعر البداية
+  // 1) منتجات القسم مع مدة التنفيذ
   var c1=el('div'); c1.appendChild(el('h6',null,F.t1)); var u1=el('ul','big');
-  ps.forEach(function(p,i){ var a=link(null,p.id); a.appendChild(document.createTextNode(p.full)); var sm=el('span','fp','يبدأ من '+fmt(p.price)+' ر.س'); a.appendChild(sm); u1.appendChild(li(a,i*40)); }); c1.appendChild(u1); flyIn.appendChild(c1);
+  ps.forEach(function(p,i){ var a=link(null,p.id); a.appendChild(document.createTextNode(p.full)); var sm=el('span','fp',p.days?'التنفيذ '+p.days:'اطلب عرض سعر'); a.appendChild(sm); u1.appendChild(li(a,i*40)); }); c1.appendChild(u1); flyIn.appendChild(c1);
   // 2) اختر حسب احتياجك: خاص بكل قسم
   var c2=el('div'); c2.appendChild(el('h6',null,F.t2)); var u2=el('ul','sm');
   F.uses.forEach(function(x,i){ u2.appendChild(li(link(x[0],x[1]),120+i*40)); }); c2.appendChild(u2); flyIn.appendChild(c2);
   // 3) منتج مميز بتصميمه الحي
   var fp=byId[F.feature], c3=el('div','ffeat'); c3.style.transitionDelay='200ms'; c3.appendChild(el('h6',null,F.t3));
-  var card=link(null,fp.id); card.className='fcard'; card.appendChild(mock(fp.mock)); var tx=el('span','ft'); tx.appendChild(el('b',null,fp.hook)); tx.appendChild(el('small',null,fp.full+' · يبدأ من '+fmt(fp.price)+' ر.س')); card.appendChild(tx); c3.appendChild(card); flyIn.appendChild(c3); }
+  var card=link(null,fp.id); card.className='fcard'; card.appendChild(mock(fp.mock)); var tx=el('span','ft'); tx.appendChild(el('b',null,fp.hook)); tx.appendChild(el('small',null,fp.full+' · اطلب عرض سعر')); card.appendChild(tx); c3.appendChild(card); flyIn.appendChild(c3); }
 function openFly(key,btn){ if(flyKey===key) return; clearTimeout(flyT); flyKey=key; document.querySelectorAll('[data-fly],#searchBtn').forEach(function(b){ b.setAttribute('aria-expanded',String(b===btn)); });
   flyOut.classList.remove('on'); flyContent(key); flyOut.setAttribute('aria-hidden','false'); flyOut.style.height=flyIn.scrollHeight+'px'; requestAnimationFrame(function(){ flyOut.classList.add('on'); }); dim.classList.add('on'); gnav.classList.add('open'); }
 function closeFly(){ clearTimeout(flyT); if(!flyKey) return; flyKey=null; flyOut.classList.remove('on'); flyOut.style.height='0'; flyOut.setAttribute('aria-hidden','true'); dim.classList.remove('on'); gnav.classList.remove('open'); document.querySelectorAll('[data-fly],#searchBtn').forEach(function(b){ b.setAttribute('aria-expanded','false'); }); }

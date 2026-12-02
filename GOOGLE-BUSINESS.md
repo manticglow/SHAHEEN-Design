@@ -44,21 +44,21 @@
 > Shaheen Design is a Jeddah-based tech studio that designs and builds digital products for companies and brands: corporate, clinic and law-firm websites, custom Salla store themes, operations dashboards, after-sales systems for real-estate developers, HR systems, Apple Wallet loyalty cards, QR menus, influencer link pages and WhatsApp ordering bots. Every project starts with a design you approve before development, with a clear contract and two-stage payment. Registered freelancer under the Saudi Freelance Work Permit. Book a free 15-minute consultation on our website.
 
 ## ٥. الخدمات (Services) مع الأسعار
-أضف كل خدمة بسعر «يبدأ من»، ونفس الأسعار اللي في الموقع:
+أضف كل خدمة بدون سعر (اختر «بدون سعر» في قوقل)، لأن الموقع صار يعرض «اطلب عرض سعر» بدل الأسعار:
 
-| الخدمة | يبدأ من |
+| الخدمة | السعر |
 |---|---|
-| موقع شركة متكامل | ٦٬٥٠٠ ر.س |
-| ثيم سلة مخصص | ٤٬٥٠٠ ر.س |
-| نظام تشغيل مخصص | ١٥٬٠٠٠ ر.س |
-| بطاقة ولاء Apple Wallet | ٥٬٥٠٠ ر.س |
-| بوت واتساب للطلبات | ٣٬٥٠٠ ر.س |
-| منيو QR للمطاعم والكوفيهات | ٣٬٠٠٠ ر.س |
-| صفحة روابط فاخرة للمؤثرين | ١٬٥٠٠ ر.س |
-| موقع عيادة أو مكتب محاماة | ٧٬٥٠٠ ر.س |
-| صفحة هبوط | ٢٬٥٠٠ ر.س |
-| نظام ما بعد البيع للعقاريين | ١٨٬٠٠٠ ر.س |
-| نظام إدارة الموظفين | ١٤٬٠٠٠ ر.س |
+| موقع شركة متكامل | اطلب عرض سعر |
+| ثيم سلة مخصص | اطلب عرض سعر |
+| نظام تشغيل مخصص | اطلب عرض سعر |
+| بطاقة ولاء Apple Wallet | اطلب عرض سعر |
+| بوت واتساب للطلبات | اطلب عرض سعر |
+| منيو QR للمطاعم والكوفيهات | اطلب عرض سعر |
+| صفحة روابط فاخرة للمؤثرين | اطلب عرض سعر |
+| موقع عيادة أو مكتب محاماة | اطلب عرض سعر |
+| صفحة هبوط | اطلب عرض سعر |
+| نظام ما بعد البيع للعقاريين | اطلب عرض سعر |
+| نظام إدارة الموظفين | اطلب عرض سعر |
 
 > إذا غيّرت الأسعار في الموقع، غيّرها هنا بعد. قوقل يحب تطابق المعلومات.
 
