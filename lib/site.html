@@ -2303,7 +2303,7 @@ function addCurrent(btn){ var k='p:'+cur.id+':'+sel.tier; bag=bag.filter(functio
 $('ppAdd').addEventListener('click',function(){ addCurrent(this); }); $('ppBarAdd').addEventListener('click',function(){ addCurrent(this); });
 
 // ── bag ui ──
-var form={name:'',org:'',tl:'',note:''}, sent=null;
+var form={name:'',org:'',phone:'',tl:'',note:''}, sent=null;
 function renderBag(){ var body=$('bagBody'), ft=$('bagFt'); body.textContent='';
   if(sent){ ft.hidden=true; var d=el('div','done'); var ok=el('div','ok'); ok.appendChild(icon('i-check')); d.appendChild(ok); d.appendChild(el('h3',null,'انفتح الواتساب برسالة طلبك')); d.appendChild(el('p',null,'اضغط إرسال في الواتساب عشان يوصلني. رقم طلبك:')); d.appendChild(el('div','oid',sent.id));
     var ag=el('a','btn line sm','ما انفتح؟ اضغط هنا'); ag.href=sent.url; ag.target='_blank'; ag.rel='noopener'; d.appendChild(ag); var nw=el('button','btn line sm','طلب جديد'); nw.type='button'; nw.addEventListener('click',function(){ sent=null; renderBag(); }); d.appendChild(nw); body.appendChild(d); return; }
@@ -2315,6 +2315,7 @@ function renderBag(){ var body=$('bagBody'), ft=$('bagFt'); body.textContent='';
   function fld(lbl,id,val,on,o){ var f=el('div','fld'); var l=el('label',null,lbl); l.htmlFor=id; var i=el(o&&o.area?'textarea':'input'); i.id=id; i.value=val; if(o&&o.ac) i.autocomplete=o.ac; if(o&&o.ph) i.placeholder=o.ph; i.addEventListener('input',function(){ on(i.value); }); f.appendChild(l); f.appendChild(i); return f; }
   var f1=fld('اسمك','cName',form.name,function(v){ form.name=v; $('cNameErr').hidden=true; },{ac:'name'}); var er=el('span','err','اكتب اسمك عشان أعرف أخاطبك'); er.id='cNameErr'; er.hidden=true; f1.appendChild(er); f1.querySelector('input').setAttribute('aria-describedby','cNameErr'); body.appendChild(f1);
   body.appendChild(fld('الجهة أو البراند (اختياري)','cOrg',form.org,function(v){ form.org=v; },{ac:'organization'}));
+  var fp=fld('رقم جوالك (اختياري: عشان نرجع لك لو ما وصلت رسالتك)','cPhone',form.phone,function(v){ form.phone=v; },{ac:'tel',ph:'05xxxxxxxx'}); var pi=fp.querySelector('input'); pi.type='tel'; pi.inputMode='tel'; pi.dir='ltr'; body.appendChild(fp);
   var f3=el('div','fld'); f3.setAttribute('role','radiogroup'); f3.setAttribute('aria-labelledby','tlL'); var l3=el('span','lb','متى تحتاجه؟'); l3.id='tlL'; f3.appendChild(l3); var ch=el('div','chips');
   TIMELINES.forEach(function(t){ var lb=el('label','chip'); var r=el('input'); r.type='radio'; r.name='tl'; r.value=t; r.checked=form.tl===t; r.addEventListener('change',function(){ form.tl=t; }); lb.appendChild(r); lb.appendChild(el('span',null,t)); ch.appendChild(lb); }); f3.appendChild(ch); body.appendChild(f3);
   body.appendChild(fld('تفاصيل تحب تضيفها (اختياري)','cNote',form.note,function(v){ form.note=v; },{area:true,ph:'مثال: عندي هوية جاهزة'}));
@@ -2324,6 +2325,8 @@ $('sendOrder').addEventListener('click',function(){ if(!form.name.trim()){ var i
   var id=orderId(), L=['طلب جديد من الموقع','رقم الطلب: '+id,'الاسم: '+form.name.trim()]; if(form.org.trim()) L.push('الجهة: '+form.org.trim()); L.push('القسم: متجر الموقع');
   L.push('الخدمات: '+bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; }).join('، ')); if(form.tl) L.push('الموعد: '+form.tl); L.push('الميزانية: تبدأ من '+fmt(total())+' ر.س'); if(form.note.trim()) L.push('التفاصيل: '+form.note.trim().replace(/\s*\n+\s*/g,' / '));
   if(window.sdTrack) sdTrack('Lead',{value:total(),currency:'SAR'});
+  // نحفظ الطلب عندنا بنفس اللحظة (بدون ما نأخر فتح الواتساب)، فلو ما أرسل الرسالة الطلب يوصلنا برضو
+  try{ fetch('/api/order',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({id:id,name:form.name.trim(),org:form.org.trim(),phone:form.phone.trim(),timeline:form.tl,note:form.note.trim(),total:total(),services:bag.map(function(k){ var it=itemOf(k); return it.mock?it.name+' ('+it.sub.split(' · ')[0]+')':it.name; })})}).catch(function(){}); }catch(e){}
   var url=wa(L.join('\n')); window.open(url,'_blank','noopener'); sent={id:id,url:url}; bag=[]; save(); setDot(); syncAll(); renderBag(); });
 
 // ── overlays ──
