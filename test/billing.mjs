@@ -1,7 +1,7 @@
 // الاشتراك الذاتي والدفع والفواتير والجلسات — node test/billing.mjs
 import assert from 'node:assert/strict';
 import { handleTenant, handlePlatform } from '../lib/saas/platform.js';
-import { subWebhook, applyPaid, phase, renewReminders } from '../lib/saas/billing.js';
+import { subWebhook, applyPaid, phase, renewReminders, settleReferrals } from '../lib/saas/billing.js';
 import { addMonths, quote } from '../lib/saas/plans.js';
 import { handleCarwash } from '../lib/carwash.js';
 import { makeSession } from '../lib/cms.js';
@@ -182,14 +182,18 @@ ok('دفعة غريبة أو طلب مو موجود ما يأثر على شي');
   const before = (await e2.BOT_KV.get('sd:tenant:ref-owner', 'json')).until;
   let r = await P2('admin', { action: 'refcfg', days: 45, partners: 'lamar, x' }, adm); assert.equal(r.s, 200); assert.deepEqual(r.j.refs.partners, ['lamar']);
   await buy('ref-new', '0551110002', 'ref-owner');
+  assert.equal((await e2.BOT_KV.get('sd:tenant:ref-owner', 'json')).until, before, 'nothing before the 7-day refund window');
+  assert.equal((await settleReferrals(e2, now + 3 * 86400e3)).granted, 0);
+  assert.equal((await settleReferrals(e2, now + 8 * 86400e3)).granted, 1);
+  assert.equal((await settleReferrals(e2, now + 9 * 86400e3)).granted, 0, 'only once');
   const after = await e2.BOT_KV.get('sd:tenant:ref-owner', 'json');
   assert.equal(Date.parse(after.until) - Date.parse(before), 45 * 86400e3); assert.equal(after.refCount, 1);
   await buy('ref-trial', '0551110009', 'nobody-here'); // كود مو موجود: ما يصير شي
   assert.equal((await e2.BOT_KV.get('sd:tenant:ref-owner', 'json')).refCount, 1);
   await buy('via-lamar', '0551110003', 'lamar');
   r = await P2('admin', { action: 'list' }, adm); const L = r.j.refs.list;
-  assert.ok(L.some((x) => x.slug === 'via-lamar' && x.partner)); assert.ok(L.some((x) => x.slug === 'ref-new' && x.days === 45));
-  ok('الإحالة: الأيام المجانية حسب إعداد المالك، والكود الغلط ما يعطي شي، وأكواد الشركاء تنحسب');
+  assert.ok(L.some((x) => x.slug === 'via-lamar' && x.partner)); assert.ok(L.some((x) => x.slug === 'ref-new' && x.days === 45 && !x.pending));
+  ok('الإحالة: الأيام المجانية حسب إعداد المالك وتنضاف بعد مهلة الاسترجاع مرة وحدة، والكود الغلط ما يعطي شي، وأكواد الشركاء تنحسب');
 }
 // --- تذكير التجديد: قبل ٧ و٣ و١ أيام، مرة وحدة لكل تذكير، والتجريبي ما يوصله شي
 {
