@@ -47,6 +47,6 @@ await t('pages, prices and sitemap follow the edits', async () => {
 });
 await t('site works without database', async () => {
   const res = await servePublic(new URL(ORIGIN + '/salla')); assert.equal(res.status, 200);
-  assert.match(await res.text(), /يبدأ من 2,000/);
+  assert.match(await res.text(), /يبدأ من 4,500/);
 });
 console.log(`store: ${n} passed`);
