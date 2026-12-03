@@ -44,6 +44,10 @@
       "destination": "/api/index?__p=sitemap.xml"
     },
     {
+      "source": "/llms.txt",
+      "destination": "/api/index?__p=llms.txt"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/index?__p=robots.txt"
     },

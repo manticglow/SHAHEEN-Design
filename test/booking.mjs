@@ -51,7 +51,7 @@ r = await post({ name: 'سارة', phone: '0501112222', slot: s2 }, '3.3.3.3'); 
 const page = (p) => servePublic(new URL('https://shaheen.test' + p));
 let res = await page('/'); let h = await res.text(); assert.equal(res.status, 200);
 assert.match(h, /<link rel="canonical" href="https:\/\/shaheen.test\/">/); assert.match(h, /og:image" content="https:\/\/shaheen.test\/og\/home.png"/); assert.equal((h.match(/<title>/g) || []).length, 1);
-res = await page('/salla'); h = await res.text(); assert.match(h, /<title>ثيم سلة مخصص في جدة/); assert.match(h, /"@type":"OfferCatalog"/); assert.doesNotMatch(h, /"price":/); assert.match(h, /window.SD_PATHS=1/);
+res = await page('/salla'); h = await res.text(); assert.match(h, /<title>ثيم سلة مخصص في جدة/); assert.match(h, /"@type":"OfferCatalog"/); assert.match(h, /<h1>ثيم سلة مخصص في جدة\./, 'product page has its own H1'); assert.doesNotMatch(h, /موقعك أو نظامك جاهز خلال أسابيع/, 'home H1 not duplicated on product page'); assert.doesNotMatch(h, /"price":/); assert.match(h, /window.SD_PATHS=1/);
 assert.equal((h.match(/property="og:title"/g) || []).length, 1, 'no duplicate og tags');
 res = await page('/book'); h = await res.text(); assert.match(h, /احجز استشارة/);
 res = await page('/nope'); assert.equal(res.status, 404);

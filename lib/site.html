@@ -1440,6 +1440,12 @@ html.ld-skip #ld{display:none}
 /* أعلى الصفحة: النص + زرين، وعلى الكمبيوتر الصقر في الجهة الثانية بدل الفراغ */
 .store-head h1{max-width:16ch;line-height:1.15}@media (min-width:900px){.store-head h1{font-size:clamp(40px,4.6vw,66px);max-width:14ch}}
 .sh-txt{display:flex;flex-direction:column;gap:22px;min-width:0}
+.sh-crumb{display:flex;gap:8px;font-size:13px;color:var(--sub)}.sh-crumb a{color:var(--sub);text-decoration:none}.sh-crumb a:hover{color:var(--ink)}
+.sh-lead{font-size:17px;line-height:1.8;color:var(--sub);max-width:52ch;margin:0}
+.sh-inc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;font-size:14.5px}.sh-inc li{position:relative;padding-inline-start:18px}.sh-inc li:before{content:'';position:absolute;inset-inline-start:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--g2,#B08D57)}
+.sh-crumb~h1{font-size:clamp(32px,4.2vw,56px);max-width:18ch}
+.sh-meta{font-size:13.5px;color:var(--mute);margin:0}
+.sh-tiers{font-size:14px;border-top:1px solid var(--line);padding-top:12px}.sh-tiers summary{cursor:pointer;font-weight:600}.sh-tiers ul{margin:10px 0 0;padding-inline-start:18px;display:grid;gap:6px;color:var(--sub)}.sh-tiers b{color:var(--ink)}
 .sh-cta{display:flex;flex-wrap:wrap;gap:10px}.sh-cta .btn{min-height:48px}.sh-cta svg{width:18px;height:18px}
 .sh-art{display:none}
 @media (min-width:900px){
