@@ -6,6 +6,14 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/sahhara",
+      "destination": "/sahhara/index.html"
+    },
+    {
+      "source": "/sahhara/:path*",
+      "destination": "/sahhara/index.html"
+    },
+    {
       "source": "/s/:slug",
       "destination": "/api/index?__p=s/:slug"
     },
