@@ -7,11 +7,11 @@
   "rewrites": [
     {
       "source": "/sahhara",
-      "destination": "/sahhara/index.html"
+      "destination": "/sahhara/"
     },
     {
       "source": "/sahhara/:path*",
-      "destination": "/sahhara/index.html"
+      "destination": "/sahhara/"
     },
     {
       "source": "/s/:slug",
