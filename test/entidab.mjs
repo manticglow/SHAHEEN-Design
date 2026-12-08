@@ -162,6 +162,37 @@ r = await call('backups', { ck: boss }); assert.ok(r.j.list.some((x) => x.id.sta
 ok('نسخة يومية تلقائية، تنزيل ملف، واسترجاع يحفظ نسخة قبله وما يقفل المدير برا');
 const tah2 = await login('talbuqami', 'Tah-2026-pass');
 
+// تقارير العمل عن بعد
+{
+  await setPw('mbanjar', 'Maher-2026-pass');
+  const mah = await login('mbanjar', 'Maher-2026-pass'), tah3 = await login('talbuqami', 'Tah-2026-pass');
+  for (const [c, e] of [[boss, 'b1'], [mah, 'm1']]) assert.equal((await call('push/sub', { method: 'POST', ck: c, body: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/' + e, keys: { p256dh: 'p', auth: 'a' } } } })).s, 200);
+  const rep = { id: 'r1', u: 'bukhari', date: '2026-12-15', acts: ['visit', 'letter', 'hack'], details: 'زرت محطة الليث المتنقلة <script>', imgs: ['x'], status: 'approved' };
+  SENT.length = 0;
+  r = await call('items', { method: 'POST', ck: mah, body: { key: 'reports', upserts: [rep] } });
+  assert.equal(r.j.denied, false); const saved = r.j.value.find((x) => x.id === 'r1');
+  assert.equal(saved.u, 'mbanjar'); assert.equal(saved.status, 'pending'); assert.deepEqual(saved.acts, ['visit', 'letter']); assert.equal(saved.imgs, undefined); assert.ok(!/[<>]/.test(saved.details));
+  assert.ok(SENT.some((x) => /تقرير عمل عن بعد من ماهر/.test(x.title)), JSON.stringify(SENT));
+  r = await call('state', { ck: tah3 }); assert.equal((r.j.data.reports || []).length, 0);     // زميله ما يشوفه
+  r = await call('img', { method: 'POST', ck: mah, body: { data: 'x' } }); assert.equal(r.s, 404);       // ما فيه رفع صور
+  // المدير يرجّعه بملاحظة، وما يقدر يغيّر محتواه
+  r = await call('items', { method: 'POST', ck: boss, body: { key: 'reports', upserts: [{ ...saved, details: 'غيرته', status: 'approved' }] } }); assert.equal(r.j.denied, true);
+  SENT.length = 0;
+  r = await call('items', { method: 'POST', ck: boss, body: { key: 'reports', upserts: [{ ...saved, status: 'returned', note: 'أرفق صورة الخطاب' }] } });
+  assert.equal(r.j.denied, false); assert.ok(SENT.some((x) => /رجع لك للتعديل/.test(x.title)));
+  // الموظف يعدّل ويرجع "بانتظار الاعتماد"، والمدير يعتمد
+  r = await call('items', { method: 'POST', ck: mah, body: { key: 'reports', upserts: [{ ...saved, details: 'زرت المحطة وأرفقت الخطاب', status: 'approved' }] } });
+  assert.equal(r.j.value.find((x) => x.id === 'r1').status, 'pending');
+  const cur = r.j.value.find((x) => x.id === 'r1');
+  SENT.length = 0;
+  r = await call('items', { method: 'POST', ck: boss, body: { key: 'reports', upserts: [{ ...cur, status: 'approved', note: '' }] } });
+  const ap = r.j.value.find((x) => x.id === 'r1'); assert.equal(ap.status, 'approved'); assert.equal(ap.reviewBy, 'bukhari');
+  assert.ok(SENT.some((x) => /تم اعتماد تقريرك/.test(x.title)));
+  r = await call('items', { method: 'POST', ck: mah, body: { key: 'reports', upserts: [{ ...ap, details: 'بعد الاعتماد' }] } }); assert.equal(r.j.denied, true);
+  r = await call('items', { method: 'POST', ck: mah, body: { key: 'reports', deletes: ['r1'] } }); assert.equal(r.j.denied, true);
+  ok('تقرير العمل عن بعد (نص بس): الموظف يرفع، يوصل المدير، يعتمد أو يرجّع، وزميله ما يشوفه');
+}
+
 await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-01', name: 'أ', active: true }, { id: 'RPT-01', name: 'تهاني', active: true }]));
 await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-01', 'RPT-01'] }));
 SENT.length = 0;

@@ -51,7 +51,7 @@ const store = {
 
 /* ================= SERVER SYNC ================= */
 const API = '/api/entidab/';
-const SYNC = { 'ent.staff':['staff','items'], 'ent.asg':['asg','items'], 'ent.tasks':['tasks','items'], 'ent.round':['round','obj'], 'ent.remote':['remote','obj'] };
+const SYNC = { 'ent.staff':['staff','items'], 'ent.asg':['asg','items'], 'ent.tasks':['tasks','items'], 'ent.reports':['reports','items'], 'ent.round':['round','obj'], 'ent.remote':['remote','obj'] };
 const syncMeta = () => store.get('ent.sync', { snap:{}, vers:{}, dirty:[] });
 function saveMeta(m){ store.raw('ent.sync', m); }
 function markDirty(k){ const m = syncMeta(); if(!m.dirty.includes(k)) m.dirty.push(k); saveMeta(m); }
@@ -125,7 +125,7 @@ function refresh(){
   render();
 }
 function clearSession(){
-  ['ent.token','ent.auth','ent.me','ent.sync','ent.users','ent.staff','ent.asg','ent.tasks','ent.round','ent.remote'].forEach(k => localStorage.removeItem(k));
+  ['ent.token','ent.auth','ent.me','ent.sync','ent.users','ent.staff','ent.asg','ent.tasks','ent.reports','ent.round','ent.remote'].forEach(k => localStorage.removeItem(k));
   ME = null;
 }
 
@@ -313,7 +313,8 @@ const NAV_MAIN = [
   { id:'log', t:'سجل الانتدابات', i:'file' },
   { id:'team', t:'الفريق', i:'users' },
   { id:'remote', t:'العمل عن بعد', i:'house', short:'عن بعد' },
-  { id:'tasks', t:'المهام', i:'check' }
+  { id:'tasks', t:'المهام', i:'check' },
+  { id:'reports', t:'تقارير عن بعد', i:'clipboard', short:'التقارير' }
 ];
 const NAV_ADMIN = [
   { id:'manager', t:'لوحة المدير', i:'grid', admin:true },
@@ -321,7 +322,7 @@ const NAV_ADMIN = [
   { id:'settings', t:'الإعدادات', i:'sliders' }
 ];
 function renderNav(){
-  const badge = n => n.id==='tasks' && myOpenTasks() ? `<span class="nbadge">${myOpenTasks()}</span>` : '';
+  const badge = n => n.id==='tasks' && myOpenTasks() ? `<span class="nbadge">${myOpenTasks()}</span>` : n.id==='reports' && repBadge() ? `<span class="nbadge">${repBadge()}</span>` : '';
   const link = n => `<a class="${VIEW===n.id?'active':''}" onclick="go('${n.id}')">${ic(n.i)}<span>${n.t}</span>${badge(n)}</a>`;
   $('nav').innerHTML = NAV_MAIN.map(link).join('');
   $('nav2').innerHTML = NAV_ADMIN.filter(n => !n.admin || can.admin()).map(link).join('');
@@ -1153,6 +1154,115 @@ function taskReopen(id){
 }
 function taskDelete(id){ if(!confirm('حذف المهمة نهائياً؟')) return; saveTasks(getTasks().filter(t => t.id !== id)); closeModal(); render(); toast('تم الحذف'); }
 
+
+/* ================= REMOTE-DAY REPORTS ================= */
+const K_REPORTS = 'ent.reports';
+const R_ACTS = { visit:'زيارة محطات متنقلة', letter:'خطاب', follow:'متابعة', meeting:'اجتماع', report:'تقرير / بلاغ', other:'أخرى' };
+const R_STATUS = { pending:['بانتظار الاعتماد','tprog'], approved:['معتمد','tdone'], returned:['مرجّع للتعديل','bad'] };
+let REP_TAB = null, REP_DRAFT = null;
+const getReports = () => store.get(K_REPORTS, []) || [];
+const saveReports = r => store.set(K_REPORTS, r);
+function myRemoteOn(iso){
+  const c = remoteCfg(); if(!c || !c.members) return false;
+  const m = c.members.find(x => (ME.staffId && x.staffId === ME.staffId) || x.name === ME.name); if(!m) return false;
+  const d = new Date(iso + 'T00:00:00'); return remoteDayOf(c, m, sundayOf(d)).day === d.getDay();
+}
+function repBadge(){
+  if(!ME) return 0;
+  const all = getReports();
+  if(can.admin()) return all.filter(r => r.status === 'pending' && r.u !== ME.u).length;
+  return all.filter(r => r.u === ME.u && r.status === 'returned').length + (myRemoteOn(today()) && !all.some(r => r.u === ME.u && r.date === today()) ? 1 : 0);
+}
+function viewReports(){
+  const all = getReports(), admin = can.admin();
+  if(!REP_TAB) REP_TAB = admin ? 'pending' : 'mine';
+  const tabs = admin ? [['pending','بانتظار الاعتماد', all.filter(r => r.status==='pending' && r.u !== ME.u).length], ['approved','المعتمدة',0], ['returned','المرجّعة',0], ['mine','تقاريري',0], ['all','الكل',0]] : [];
+  let list = REP_TAB==='mine' ? all.filter(r => r.u === ME.u) : REP_TAB==='all' ? all : all.filter(r => r.status === REP_TAB && (REP_TAB !== 'pending' || r.u !== ME.u));
+  list = list.slice().sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.createdAt||'').localeCompare(a.createdAt||''));
+  const todayDue = myRemoteOn(today()) && !all.some(r => r.u === ME.u && r.date === today());
+  const mine = all.filter(r => r.u === ME.u);
+  return pageHead('تقارير العمل عن بعد', 'تقارير عن بعد', `<button class="btn dark" onclick="editReport()">${ic('plus','sm')} رفع تقرير</button>`) + `
+  ${todayDue ? `<div class="sys-banner" style="cursor:pointer" onclick="editReport()">${ic('house')}<div><b>اليوم يومك عن بعد</b><span>ارفع تقرير يومك: وش سويت اليوم</span></div></div>` : ''}
+  <div class="kpis tk">
+    ${admin ? kpi('clock','بانتظار الاعتماد', all.filter(r => r.status==='pending' && r.u !== ME.u).length, 'تحتاج مراجعتك') : kpi('clock','بانتظار الاعتماد', mine.filter(r => r.status==='pending').length, 'عند المدير')}
+    ${kpi('check','معتمدة', (admin ? all : mine).filter(r => r.status==='approved').length, admin ? 'كل الفريق' : 'تقاريرك')}
+    ${kpi('restore','مرجّعة', (admin ? all : mine).filter(r => r.status==='returned').length, 'تحتاج تعديل', '', (admin ? all : mine).some(r => r.status==='returned') ? 'warn' : '')}
+    ${kpi('clipboard','كل التقارير', (admin ? all : mine).length, admin ? 'كل الفريق' : 'تقاريرك')}
+  </div>
+  <div class="card flat-m">
+    ${tabs.length ? `<div class="rank-tools"><div class="seg">${tabs.map(([k,t,n]) => `<button class="${REP_TAB===k?'on':''}" onclick="REP_TAB='${k}';render()">${t}${n ? ` <span class="seg-n">${n}</span>` : ''}</button>`).join('')}</div></div>` : ''}
+    <div class="tasks">${list.length ? list.map((r,i) => reportCard(r,i)).join('') :
+      `<div class="empty">${ic('clipboard','lg')}<h4>لا توجد تقارير</h4><div>${admin && REP_TAB==='pending' ? 'أي تقرير يرفعه موظف يطلع هنا للاعتماد' : 'اضغط «رفع تقرير» وسجّل وش سويت في يومك عن بعد'}</div></div>`}</div>
+  </div>`;
+}
+function reportCard(r, i){
+  const [sl, sc] = R_STATUS[r.status] || R_STATUS.pending;
+  const d = new Date(r.date + 'T00:00:00');
+  return `<button class="card task" style="--d:${Math.min(i,10)*40}ms" onclick="openReport('${r.id}')">
+    <div class="task-top"><span class="tag ${sc}">${sl}</span><span class="task-no mono">${WD[d.getDay()] || ''} ${fmt(r.date)}</span></div>
+    <div class="task-title">${esc(uName(r.u))}</div>
+    ${(r.acts||[]).length ? `<div class="chips">${r.acts.map(a => `<span class="tag">${R_ACTS[a] || ''}</span>`).join('')}</div>` : ''}
+    ${r.details ? `<div class="task-det">${esc(r.details)}</div>` : ''}
+    ${r.status==='returned' && r.note ? `<div class="task-meta"><span>${ic('alert','sm')} ${esc(r.note)}</span></div>` : ''}
+  </button>`;
+}
+function openReport(id){
+  const r = getReports().find(x => x.id === id); if(!r) return;
+  const [sl, sc] = R_STATUS[r.status] || R_STATUS.pending, d = new Date(r.date + 'T00:00:00');
+  const reviewer = can.admin() && r.u !== ME.u, own = r.u === ME.u;
+  const remoteDay = (() => { const c = remoteCfg(), u = userBy(r.u), m = c && c.members && c.members.find(x => (u && u.staffId && x.staffId === u.staffId) || (u && x.name === u.name)); return !!m && remoteDayOf(c, m, sundayOf(d)).day === d.getDay(); })();
+  openModal('تقرير ' + uName(r.u), `
+    <div class="task-top" style="margin-bottom:10px"><span class="tag ${sc}">${sl}</span><span class="tag">${WD[d.getDay()] || ''} ${fmt(r.date)}</span>${remoteDay ? `<span class="tag tdone">${ic('house','sm')} يومه عن بعد</span>` : `<span class="tag warn">مو يومه عن بعد</span>`}</div>
+    ${(r.acts||[]).length ? `<div class="fld"><span>وش سوّى</span><div class="chips">${r.acts.map(a => `<span class="tag">${R_ACTS[a]}</span>`).join('')}</div></div>` : ''}
+    ${r.details ? `<div class="fld"><span>التفاصيل</span><div style="white-space:pre-wrap;line-height:1.8">${esc(r.details)}</div></div>` : ''}
+    ${r.note ? `<div class="reply-box"><div class="lbl">ملاحظة المدير${r.reviewBy ? ' · ' + esc(uName(r.reviewBy)) : ''}</div><div>${esc(r.note)}</div></div>` : ''}
+    ${reviewer && r.status !== 'approved' ? `<label class="fld"><span>ملاحظتك (تنرسل للموظف)</span><textarea id="repNote" placeholder="اختياري عند الاعتماد، ومطلوبة عند الإرجاع">${esc(r.note || '')}</textarea></label>` : ''}
+    <div class="lbl" style="margin-top:8px">رُفع ${r.createdAt ? new Date(r.createdAt).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle:'medium', timeStyle:'short' }) : ''}${r.reviewAt ? ' · راجعه ' + esc(uName(r.reviewBy)) + ' ' + new Date(r.reviewAt).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle:'medium', timeStyle:'short' }) : ''}</div>
+  `, (reviewer && r.status !== 'approved' ? `<button class="btn dark" onclick="reviewReport('${r.id}','approved')">${ic('check','sm')} اعتماد</button><button class="btn light" onclick="reviewReport('${r.id}','returned')">${ic('restore','sm')} إرجاع للتعديل</button>` : '')
+    + (reviewer && r.status === 'approved' ? `<button class="btn light" onclick="reviewReport('${r.id}','pending')">إلغاء الاعتماد</button>` : '')
+    + (own && r.status !== 'approved' ? `<button class="btn ${reviewer ? 'light' : 'dark'}" onclick="editReport('${r.id}')">${ic('edit','sm')} تعديل</button><button class="btn ghost" onclick="deleteReport('${r.id}')">${ic('trash','sm')} حذف</button>` : '')
+    + (can.admin() && !own ? `<button class="btn ghost" onclick="deleteReport('${r.id}')">${ic('trash','sm')}</button>` : '')
+    + `<button class="btn ghost" onclick="closeModal()">إغلاق</button>`);
+}
+function reviewReport(id, status){
+  const note = $('repNote') ? $('repNote').value.trim() : '';
+  if(status === 'returned' && !note) return toast('اكتب ملاحظة للموظف وش يعدّل');
+  const all = getReports(), r = all.find(x => x.id === id); if(!r) return;
+  r.status = status; r.note = status === 'pending' ? r.note : note; r.reviewBy = ME.u; r.reviewAt = new Date().toISOString();
+  saveReports(all); closeModal(); render();
+  toast(status === 'approved' ? 'تم الاعتماد، ووصله إشعار' : status === 'returned' ? 'رجع التقرير للموظف' : 'تم إلغاء الاعتماد');
+}
+function deleteReport(id){
+  if(!confirm('حذف التقرير؟')) return;
+  saveReports(getReports().filter(x => x.id !== id)); closeModal(); render(); toast('تم الحذف');
+}
+function editReport(id){
+  const r = id ? getReports().find(x => x.id === id) : null;
+  if(r && r.status === 'approved') return toast('التقرير معتمد وما يتعدّل');
+  REP_DRAFT = { id: r ? r.id : uid() };
+  const acts = new Set(r ? r.acts : []);
+  openModal(r ? 'تعديل التقرير' : 'رفع تقرير عمل عن بعد', `
+    ${r && r.status === 'returned' && r.note ? `<div class="reply-box"><div class="lbl">ملاحظة المدير</div><div>${esc(r.note)}</div></div>` : ''}
+    <label class="fld"><span>اليوم *</span><input type="date" id="repDate" value="${r ? r.date : today()}" max="${today()}" onchange="repDateHint()"><span class="hint" id="repDateHint"></span></label>
+    <div class="fld"><span>وش سويت؟ (اختر اللي ينطبق)</span>
+      <div class="chips">${Object.entries(R_ACTS).map(([k,t]) => `<label class="daychk"><input type="checkbox" class="repAct" value="${k}" ${acts.has(k)?'checked':''}><span>${t}</span></label>`).join('')}</div></div>
+    <label class="fld"><span>التفاصيل</span><textarea id="repDet" rows="4" maxlength="3000" placeholder="مثلاً: زرت محطة المتنقلة في الليث وبدلت الحساس، وتابعت بلاغ رقم ...">${esc(r ? r.details || '' : '')}</textarea></label>
+    <div class="hint">${ic('lock','sm')} التقرير نص بس، وما يشوفه إلا أنت والمدير</div>
+  `, `<button class="btn dark" id="repSave" onclick="saveReport()">${ic('save','sm')} ${r ? 'حفظ وإرسال' : 'إرسال للمدير'}</button><button class="btn ghost" onclick="closeModal()">إلغاء</button>`);
+  repDateHint();
+}
+function repDateHint(){ const el = $('repDateHint'); if(!el) return; const v = $('repDate').value; el.textContent = v ? (myRemoteOn(v) ? 'هذا يومك عن بعد' : 'تنبيه: هذا اليوم مو يومك عن بعد حسب الجدول') : ''; }
+async function saveReport(){
+  const date = $('repDate').value, acts = [...document.querySelectorAll('.repAct:checked')].map(x => x.value), details = $('repDet').value.trim();
+  if(!date) return toast('اختر اليوم');
+  if(!acts.length && !details) return toast('اختر وش سويت أو اكتب التفاصيل');
+  const all = getReports(), i = all.findIndex(x => x.id === REP_DRAFT.id), prev = i >= 0 ? all[i] : null;
+  const r = { ...(prev || {}), id: REP_DRAFT.id, u: prev ? prev.u : ME.u, date, acts, details, status:'pending', createdAt: prev ? prev.createdAt : new Date().toISOString() };
+  if(i >= 0) all[i] = r; else all.push(r);
+  saveReports(all); REP_DRAFT = null; closeModal(); REP_TAB = 'mine'; render();
+  toast(prev ? 'تم الحفظ وانرسل للمدير' : 'انرسل التقرير للمدير');
+}
+
 /* ================= USERS ================= */
 function viewUsers(){
   return pageHead('المستخدمون', 'المستخدمون', `<button class="btn dark" onclick="editUser()">${ic('plus','sm')} مستخدم جديد</button>`) + `
@@ -1410,6 +1520,7 @@ function render(){
   else if(VIEW==='manager' && can.admin()) v.innerHTML = viewManager();
   else if(VIEW==='settings') v.innerHTML = viewSettings();
   else if(VIEW==='remote') v.innerHTML = pushBanner() + viewRemote();
+  else if(VIEW==='reports') v.innerHTML = pushBanner() + viewReports();
   else if(VIEW==='tasks'){ v.innerHTML = pushBanner() + viewTasks(); bindSearch('taskSearch', val => { TASK_Q = val; const p = $('taskSearch').selectionStart; render(); const s = $('taskSearch'); s.focus(); s.setSelectionRange(p,p); }); }
   else { VIEW='overview'; return render(); }
   animateIn(v);
@@ -1448,6 +1559,7 @@ function animateIn(root){
 function bindSearch(id, fn){ const el = $(id); if(el) el.addEventListener('input', e => fn(e.target.value)); }
 
 let POLL = null;
+window.addEventListener('hashchange', () => { const h = location.hash.replace('#',''); if(ME && h && h !== VIEW) go(h); });
 function boot(){
   ME = currentUser();
   if(!ME){ showLogin(); return; }
