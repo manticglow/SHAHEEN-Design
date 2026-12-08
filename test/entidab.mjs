@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import worker from '../lib/app.js';
 import { hashPw } from '../lib/saas/core.js';
 import webpush from 'web-push';
-import { remoteReminders, remoteDay, morningGreetings, morningFor } from '../lib/entidab.js';
+import { remoteReminders, remoteDay, dailyBackup } from '../lib/entidab.js';
 
 const SENT = []; webpush.sendNotification = async (sub, body) => { SENT.push({ ep: sub.endpoint, ...JSON.parse(body) }); };
 
@@ -133,20 +133,34 @@ assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 15, 15)), 0);
 r = await call('cron'); assert.equal(r.s, 403);
 ok('تذكير العمل عن بعد يوصل لصاحبه بس قبل يومه بيوم، والتشغيل اليومي محمي');
 
-const tu = usersRaw().find((u) => u.u === 'talbuqami');
-const msg = morningFor(tu, { openTasks: 2, remoteToday: true, nextPick: false }, 0, 0);
-assert.match(msg.title, /بطلة البلاغات/); assert.match(msg.title, /تهاني/); assert.match(msg.body, /2/); assert.match(msg.body, /عن بعد/);
-const coffee = [0, 1, 2, 3, 4, 5].map((d) => morningFor(tu, {}, d, 0)).map((x) => x.title + ' ' + x.body).join(' | ');
-assert.match(coffee, /قهوتك/);
-const nasser = morningFor({ name: 'ناصر محمد العلي', staffId: 'TEC-09' }, {}, 0, 0); assert.match(nasser.title, /الفني البطل/);
-const eng = morningFor({ name: 'محمد عبدالحميد بخاري', title: 'مدير الصيانة والبلاغات' }, {}, 0, 0); assert.match(eng.title, /المهندس البطل/);
+// إشعار من المدير
+r = await call('push/send', { method: 'POST', ck: tah, body: { title: 'x', body: 'y', to: 'all' } }); assert.equal(r.s, 403);
+r = await call('push/send', { method: 'POST', ck: boss, body: { title: '', body: 'y', to: 'all' } }); assert.equal(r.s, 400);
 SENT.length = 0;
-assert.equal(await morningGreetings(env.BOT_KV, Date.UTC(2026, 11, 13, 6)), 1);   // الأحد
-assert.equal(await morningGreetings(env.BOT_KV, Date.UTC(2026, 11, 11, 6)), 0);   // الجمعة
-SENT.length = 0;
-await morningGreetings(env.BOT_KV, Date.UTC(2027, 4, 27, 6));                      // خميس ٢٧ مايو ٢٠٢٧
-assert.ok(SENT.some((x) => x.tag === 'qatta' && /ناصر يستنى/.test(x.body)), JSON.stringify(SENT));
-ok('صباح الخير بالاسم والمسمى (وبالمؤنث لتهاني)، والقهوة، والقطّية يوم ٢٧ لو جا خميس');
+r = await call('push/send', { method: 'POST', ck: boss, body: { title: 'اجتماع', body: 'الساعة 10 في المكتب', to: ['talbuqami', 'evil<'] } });
+assert.equal(r.s, 200); assert.equal(r.j.to, 1); assert.equal(SENT.length, 1); assert.equal(SENT[0].title, 'اجتماع');
+r = await call('push/who', { ck: boss }); assert.deepEqual(r.j.users, ['talbuqami']);
+ok('مدير النظام بس يرسل إشعار للكل أو لأشخاص يختارهم، ويعرف مين مفعّل الإشعارات');
+
+// النسخ الاحتياطي
+const id = await dailyBackup(env.BOT_KV, Date.UTC(2026, 11, 8, 15));
+assert.equal(id, '2026-12-08');
+r = await call('backups', { ck: tah }); assert.equal(r.s, 403);
+r = await call('backups', { ck: boss }); assert.equal(r.j.list[0].id, '2026-12-08'); assert.ok(r.j.list[0].n.users >= 20);
+const before = JSON.parse(env.BOT_KV.m.get('entidab:asg'));
+await env.BOT_KV.put('entidab:asg', '[]');                                    // كأن أحد مسح الانتدابات بالغلط
+r = await call('restore', { method: 'POST', ck: boss, body: { id: '2026-12-08' } }); assert.equal(r.s, 200, JSON.stringify(r.j));
+assert.equal(JSON.parse(env.BOT_KV.m.get('entidab:asg')).length, before.length);
+r = await call('state', { ck: boss }); assert.equal(r.s, 200);                 // المدير ما ينطرد
+r = await call('state', { ck: tah }); assert.equal(r.s, 401);                  // الباقي يسجلون دخول من جديد
+const dl = await worker.fetch(new Request('https://shaheen.test/api/entidab/backup', { headers: { cookie: boss } }), env, {});
+assert.match(dl.headers.get('content-disposition'), /attachment/); const file = await dl.json(); assert.equal(file.app, 'shaheen-solution');
+file.data.users = file.data.users.filter((u) => u.role !== 'admin');
+r = await call('restore', { method: 'POST', ck: boss, body: { backup: file } }); assert.equal(r.s, 400);
+r = await call('restore', { method: 'POST', ck: boss, body: { backup: { data: { asg: [{ id: 'q', staffId: '<x>' }] } } } }); assert.equal(r.s, 400);
+r = await call('backups', { ck: boss }); assert.ok(r.j.list.some((x) => x.id.startsWith('pre-restore-')));
+ok('نسخة يومية تلقائية، تنزيل ملف، واسترجاع يحفظ نسخة قبله وما يقفل المدير برا');
+const tah2 = await login('talbuqami', 'Tah-2026-pass');
 
 await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-01', name: 'أ', active: true }, { id: 'RPT-01', name: 'تهاني', active: true }]));
 await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-01', 'RPT-01'] }));

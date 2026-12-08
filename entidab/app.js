@@ -1296,13 +1296,53 @@ function viewSettings(){
       ${item('download','تصدير Excel','الترتيب وسجل الانتدابات (' + PERIOD_NAME[PERIOD] + ')','exportCSV()')}
       ${item('print','طباعة / PDF','تقرير جاهز للطباعة أو الحفظ PDF','printReport()')}
     </div></div>
-    <div class="card"><div class="card-h"><h3>البيانات</h3></div><div class="set-list">
-      ${item('save','نسخة احتياطية','تنزيل ملف بكل البيانات','backupJSON()')}
-      ${can.admin() ? item('restore','استرجاع نسخة','استبدال البيانات من ملف احتياطي',"$('restoreFile').click()") : ''}
-      ${can.admin() ? item('trash','مسح الانتدابات','حذف كل سجل الانتدابات','clearAll()','danger') : ''}
-    </div></div>
+    ${can.admin() ? `<div class="card"><div class="card-h"><h3>مدير النظام</h3></div><div class="set-list">
+      ${item('zap','إرسال إشعار','رسالة تنزل على جوالات الفريق','sendPushModal()')}
+      ${item('save','النسخ الاحتياطية','نسخة تلقائية كل يوم · تنزيل واسترجاع','backupsModal()')}
+      ${item('trash','مسح الانتدابات','حذف كل سجل الانتدابات','clearAll()','danger')}
+    </div></div>` : ''}
   </div>
-  <div class="card" style="margin-top:16px"><div class="lbl" style="line-height:1.9">${ic('info','sm')} البيانات محفوظة على هذا الجهاز وهذا المتصفح. للنقل لجهاز ثاني: خذ نسخة احتياطية ثم استرجعها هناك.</div></div>`;
+  <div class="card" style="margin-top:16px"><div class="lbl" style="line-height:1.9">${ic('info','sm')} البيانات محفوظة على الخادم وتتزامن بين كل الأجهزة، وفيه نسخة احتياطية تلقائية كل يوم.</div></div>`;
+}
+async function sendPushModal(){
+  const who = await api('push/who');
+  const on = new Set((who.j && who.j.users) || []);
+  const list = USERS.filter(u => !u.disabled);
+  openModal('إرسال إشعار', `
+    <label class="fld"><span>العنوان</span><input id="psTitle" maxlength="80" placeholder="مثال: اجتماع الفريق"></label>
+    <label class="fld"><span>النص</span><textarea id="psBody" maxlength="300" rows="3" placeholder="اكتب الرسالة"></textarea></label>
+    <div class="fld"><span>المستلمين · ${on.size} من ${list.length} مفعّلين الإشعارات</span>
+      <label class="pick-item"><input type="checkbox" id="psAll" checked onchange="document.querySelectorAll('.psU').forEach(x => x.checked = this.checked)"><span><b>الكل</b></span></label>
+      <div class="pick-list">${list.map(u => `<label class="pick-item"><input type="checkbox" class="psU" value="${esc(u.u)}" checked onchange="$('psAll').checked = [...document.querySelectorAll('.psU')].every(x => x.checked)"><span>${esc(u.name)}</span><span class="role ${on.has(u.u) ? 'tec' : ''}">${on.has(u.u) ? 'مفعّل' : 'غير مفعّل'}</span></label>`).join('')}</div>
+      <span class="hint">يوصل بس للي فعّل الإشعارات من جواله</span></div>
+  `, `<button class="btn dark" onclick="sendPush()">${ic('zap','sm')} إرسال</button><button class="btn ghost" onclick="closeModal()">إلغاء</button>`);
+}
+async function sendPush(){
+  const title = $('psTitle').value.trim(), body = $('psBody').value.trim();
+  if(!title || !body) return toast('اكتب العنوان والنص');
+  const sel = [...document.querySelectorAll('.psU:checked')].map(x => x.value);
+  if(!sel.length) return toast('اختر المستلمين');
+  const r = await api('push/send', { title, body, to: $('psAll').checked ? 'all' : sel });
+  if(r.s !== 200) return toast(r.j.error || 'تعذر الإرسال');
+  closeModal(); toast(`انرسل لـ ${r.j.sent} جهاز`);
+}
+async function backupsModal(){
+  const r = await api('backups');
+  const list = (r.j && r.j.list) || [];
+  openModal('النسخ الاحتياطية', `
+    <div class="lbl" style="line-height:1.9;margin-bottom:10px">النظام ياخذ نسخة كاملة كل يوم الساعة 6 المساء ويحتفظ فيها ${(r.j && r.j.keepDays) || 30} يوم. ونزّل نسخة على جهازك كل فترة عشان تكون عندك نسخة برا الخادم.</div>
+    <div class="pick-list" style="max-height:300px">${list.map(b => `<div class="pick-item"><span><b>${b.id.startsWith('manual-') ? 'يدوية' : b.id.startsWith('pre-restore-') ? 'قبل الاسترجاع' : 'تلقائية'}</b> <span class="lbl" dir="rtl">${esc(new Date(b.at).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { dateStyle:'medium', timeStyle:'short' }))}</span></span><span class="lbl">${b.n ? b.n.asg + ' انتداب · ' + b.n.tasks + ' مهمة' : ''}</span>
+      <a class="icon-btn sm" href="/api/entidab/backup?id=${encodeURIComponent(b.id)}" title="تنزيل" aria-label="تنزيل">${ic('download','sm')}</a>
+      <button class="icon-btn sm" onclick="restoreBackup('${encodeURIComponent(b.id)}')" title="استرجاع" aria-label="استرجاع">${ic('restore','sm')}</button></div>`).join('') || '<div class="lbl">ما فيه نسخ للحين. أول نسخة تلقائية الليلة، أو اضغط "نسخة الحين".</div>'}</div>
+  `, `<button class="btn dark" onclick="backupNow()">${ic('save','sm')} نسخة الحين</button><a class="btn light" href="/api/entidab/backup">${ic('download','sm')} تنزيل نسخة على جهازي</a><button class="btn light" onclick="$('restoreFile').click()">${ic('upload','sm')} استرجاع من ملف</button>`);
+}
+async function backupNow(){ const r = await api('backup/now', {}); if(r.s !== 200) return toast(r.j.error || 'تعذر'); toast('انحفظت نسخة'); backupsModal(); }
+async function restoreBackup(idEnc){
+  const id = decodeURIComponent(idEnc);
+  if(!confirm(`استرجاع نسخة ${id}؟ البيانات الحالية تتبدل (والنظام ياخذ نسخة منها قبل الاسترجاع). كل المستخدمين غيرك بيسجلون دخول من جديد.`)) return;
+  const r = await api('restore', { id });
+  if(r.s !== 200) return toast(r.j.error || 'تعذر الاسترجاع');
+  closeModal(); await pull(true); render(); toast('تم الاسترجاع');
 }
 function download(name, content, type){
   const a = document.createElement('a');
@@ -1323,35 +1363,19 @@ function exportCSV(){
   download(`Entidab-${today()}.csv`, csv, 'text/csv;charset=utf-8');
   toast('تم التصدير — يفتح في Excel');
 }
-function backupJSON(){
-  const data = { app:'entidab', version:2, exportedAt:new Date().toISOString(), staff:STAFF, assignments:ASG, round:store.get(K_ROUND), remote:store.get(K_REMOTE), tasks:store.get(K_TASKS, []) };
-  if(can.admin()) data.users = USERS;
-  download(`Entidab-Backup-${today()}.json`, JSON.stringify(data, null, 2), 'application/json');
-  toast('تم تنزيل النسخة الاحتياطية');
-}
 $('restoreFile').addEventListener('change', function(){
   const f = this.files[0]; if(!f || !can.admin()) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try{
-      const d = JSON.parse(r.result);
-      const list = Array.isArray(d) ? d : d.assignments;
-      if(!Array.isArray(list)) throw 0;
-      if(!confirm(`سيتم استبدال البيانات الحالية بـ ${list.length} انتداب من الملف. متابعة؟`)) return;
-      ASG = list; store.set(K_ASG, ASG);
-      if(d.round && Array.isArray(d.round.remaining)) store.set(K_ROUND, d.round);
-      if(d.remote && Array.isArray(d.remote.members)) store.set(K_REMOTE, d.remote);
-      if(Array.isArray(d.tasks)) store.set(K_TASKS, d.tasks);
-      if(Array.isArray(d.staff) && d.staff.length){ STAFF = d.staff; store.set(K_STAFF, STAFF); }
-      if(Array.isArray(d.users) && d.users.length && confirm('الملف فيه مستخدمون. تستبدل المستخدمين كمان؟')){
-        USERS = d.users; store.set(K_USERS, USERS);
-        ME = USERS.find(x => x.u === ME.u) || ME;
-      }
-      render(); toast('تم الاسترجاع');
-    }catch(e){ toast('الملف غير صالح'); }
+  const rd = new FileReader();
+  rd.onload = async () => {
     this.value = '';
+    let d; try{ d = JSON.parse(rd.result); }catch(e){ return toast('الملف غير صالح'); }
+    if(!d || d.app !== 'shaheen-solution' || !d.data) return toast('هذا مو ملف نسخة من النظام');
+    const n = d.data; if(!confirm(`استرجاع نسخة ${String(d.at||'').slice(0,10)} (${(n.asg||[]).length} انتداب، ${(n.tasks||[]).length} مهمة، ${(n.users||[]).length} مستخدم)؟ البيانات الحالية تتبدل، والنظام ياخذ نسخة منها قبل.`)) return;
+    const r = await api('restore', { backup: d });
+    if(r.s !== 200) return toast(r.j.error || 'تعذر الاسترجاع');
+    closeModal(); await pull(true); render(); toast('تم الاسترجاع');
   };
-  r.readAsText(f);
+  rd.readAsText(f);
 });
 function clearAll(){
   if(!can.admin()) return;
