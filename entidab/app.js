@@ -346,9 +346,9 @@ function renderHeader(){
   $('dTxt').innerHTML = `${DAYS_AR[d.getDay()]}،<br>${MONTHS[d.getMonth()]}`;
   $('meAv').textContent = initials(ME.name);
   $('meName').textContent = ME.name;
-  $('meRole').textContent = ROLES[ME.role];
+  $('meRole').textContent = ME.title || ROLES[ME.role];
   $('helloName').textContent = 'أهلاً، ' + ME.name.split(' ')[0];
-  $('helloRole').textContent = ROLES[ME.role];
+  $('helloRole').textContent = ME.title || ROLES[ME.role];
 }
 $('globalSearch').addEventListener('input', e => {
   LOG_Q = e.target.value; if(VIEW !== 'log'){ VIEW='log'; render(); const s = $('logSearch'); if(s){ s.value = LOG_Q; s.focus(); } } else renderLogBody();
@@ -1155,7 +1155,7 @@ function viewUsers(){
   return pageHead('المستخدمون', 'المستخدمون', `<button class="btn dark" onclick="editUser()">${ic('plus','sm')} مستخدم جديد</button>`) + `
   <div class="card flat-m"><table class="tbl resp"><thead><tr><th>المستخدم</th><th>اسم الدخول</th><th class="c">الصلاحية</th><th class="c">الحالة</th><th class="c"></th></tr></thead><tbody>
   ${USERS.map(u => `<tr>
-    <td class="first"><div style="display:flex;align-items:center;gap:10px"><span class="avatar">${esc(initials(u.name))}</span><div><div class="nm">${esc(u.name)}</div>${u.u===ME.u?'<div class="sub">أنت</div>':''}</div></div></td>
+    <td class="first"><div style="display:flex;align-items:center;gap:10px"><span class="avatar">${esc(initials(u.name))}</span><div><div class="nm">${esc(u.name)}</div><div class="sub">${esc(u.title || '')}${u.u===ME.u ? (u.title ? ' · ' : '') + 'أنت' : ''}</div></div></div></td>
     <td data-l="اسم الدخول"><span class="mono">${esc(u.u)}</span>${u.email ? `<div class="sub mono">${esc(u.email)}</div>` : ''}</td>
     <td class="c" data-l="الصلاحية"><span class="tag ${u.role==='admin'?'dark':''}">${ROLES[u.role]}</span></td>
     <td class="c" data-l="الحالة">${u.disabled ? '<span class="tag acc">موقوف</span>' : '<span class="tag">نشط</span>'}</td>
@@ -1172,6 +1172,7 @@ function editUser(un){
   const u = un ? USERS.find(x => x.u === un) : null;
   openModal(u ? 'تعديل مستخدم' : 'مستخدم جديد', `
     <label class="fld"><span>الاسم *</span><input id="ufName" value="${esc(u ? u.name : '')}"></label>
+    <label class="fld"><span>المسمى الوظيفي</span><input id="ufTitle" value="${esc(u && u.title || '')}" placeholder="مثلاً: مدير الصيانة والبلاغات · فني صيانة"></label>
     <div class="row2">
       <label class="fld"><span>اسم الدخول *</span><input id="ufU" dir="ltr" autocapitalize="none" value="${esc(u ? u.u : '')}" ${u?'disabled':''}></label>
       <label class="fld"><span>الصلاحية</span><select id="ufRole" ${u && u.u===ME.u ? 'disabled':''}>${Object.entries(ROLES).map(([k,v]) => `<option value="${k}" ${u&&u.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
@@ -1186,14 +1187,14 @@ function editUser(un){
 }
 async function saveUser(un){
   const name = $('ufName').value.trim(), role = $('ufRole').value, pw = $('ufPw').value;
-  const email = $('ufMail').value.trim(), staffId = $('ufStaff').value || null;
+  const email = $('ufMail').value.trim(), staffId = $('ufStaff').value || null, title = $('ufTitle').value.trim();
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('البريد الإلكتروني غير صحيح');
   if(!name) return toast('أدخل الاسم');
   if(pw && pw.length < 8) return toast('كلمة المرور 8 أحرف على الأقل');
   const u = un || $('ufU').value.trim().toLowerCase();
   if(!un && !/^[a-z0-9._-]{3,}$/.test(u)) return toast('اسم الدخول: حروف إنجليزية وأرقام، 3 على الأقل');
   if(!un && !pw) return toast('أدخل كلمة المرور');
-  const r = await api('users', { action:'save', isNew: !un, u, name, role, email, staffId, password: pw || undefined, disabled: $('ufDis') ? $('ufDis').value === '1' : false });
+  const r = await api('users', { action:'save', isNew: !un, u, name, title, role, email, staffId, password: pw || undefined, disabled: $('ufDis') ? $('ufDis').value === '1' : false });
   if(r.s !== 200) return toast(r.j.error || 'تعذر الحفظ');
   store.raw(K_USERS, r.j.users); closeModal(); render(); toast('تم الحفظ');
 }

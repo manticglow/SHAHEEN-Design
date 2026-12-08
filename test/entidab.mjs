@@ -109,7 +109,7 @@ ok('تخمين كلمة المرور محدود');
 
 // حسابات الفريق تنضاف مرة وحدة، والمحذوف ما يرجع
 {
-  env.BOT_KV.del('entidab:seeded:team-2026-12');
+  env.BOT_KV.del('entidab:seeded:team-2026-12'); env.BOT_KV.del('entidab:seeded:titles-1');
   await worker.fetch(new Request('https://shaheen.test/api/entidab/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '5.5.5.6' }, body: JSON.stringify({ u: 'x', p: 'y' }) }), env, {});
   const all = JSON.parse(env.BOT_KV.m.get('entidab:users'));
   assert.ok(all.find((u) => u.u === 'talbuqami' && u.role === 'viewer' && u.mustChange && u.staffId === 'RPT-01'));
@@ -119,5 +119,8 @@ ok('تخمين كلمة المرور محدود');
   await worker.fetch(new Request('https://shaheen.test/api/entidab/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '5.5.5.5' }, body: JSON.stringify({ u: 'x', p: 'y' }) }), env, {});
   assert.ok(!JSON.parse(env.BOT_KV.m.get('entidab:users')).some((u) => u.u === 'mbanjar'));
   ok('حسابات الفريق تنضاف مرة وحدة، واللي يحذفه المدير ما يرجع');
+  const b = JSON.parse(env.BOT_KV.m.get('entidab:users')).find((u) => u.u === 'bukhari');
+  assert.equal(b.title, 'مدير الصيانة والبلاغات'); assert.equal(b.name, 'محمد عبدالحميد بخاري');
+  ok('المسمى الوظيفي لبخاري وشاهين');
 }
 console.log(`\nentidab: ${n} passed`);
