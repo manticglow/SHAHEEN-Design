@@ -1,0 +1,20 @@
+{
+  "name": "نظام الانتداب — الصيانة والبلاغات",
+  "short_name": "الانتداب",
+  "description": "توزيع ومتابعة انتدابات فريق الصيانة والبلاغات",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/entidab/",
+  "start_url": "/entidab/",
+  "scope": "/entidab/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0E0E11",
+  "theme_color": "#0E0E11",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/entidab/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/entidab/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/entidab/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
