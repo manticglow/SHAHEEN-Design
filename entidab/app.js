@@ -281,7 +281,10 @@ function dots(n, total, filled){ let h=''; for(let i=0;i<total;i++){ const on = 
 
 /* ================= AUTH ================= */
 function currentUser(){ return localStorage.getItem(K_TOKEN) ? store.get(K_ME, null) : null; }
-async function logout(){ api('logout', {}); clearSession(); showLogin(); }
+async function logout(){
+  try{ if(pushSupported() && localStorage.getItem('ent.push')){ const reg = await navigator.serviceWorker.getRegistration('/entidab/'); const sub = reg && await reg.pushManager.getSubscription(); if(sub) await api('push/unsub', { endpoint: sub.endpoint }); } }catch(e){}
+  localStorage.removeItem('ent.push'); api('logout', {}); clearSession(); showLogin();
+}
 
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1222,6 +1225,45 @@ async function saveMyPassword(){
   ME = r.j.me; store.raw(K_ME, ME); closeModal(); pull(); toast('تم تغيير كلمة المرور');
 }
 
+
+/* ================= PUSH NOTIFICATIONS ================= */
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushOn = () => pushSupported() && Notification.permission === 'granted' && localStorage.getItem('ent.push') === (ME && ME.u);
+function b64ToBytes(s){ const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function registerPush(silent){
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(!sub){ const k = await api('push/key'); if(k.s !== 200) throw 0; sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64ToBytes(k.j.key) }); }
+  const r = await api('push/sub', { sub: sub.toJSON() });
+  if(r.s !== 200) throw 0;
+  localStorage.setItem('ent.push', ME.u);
+  if(!silent){ toast('تم تفعيل الإشعارات'); api('push/test', {}); }
+}
+async function enablePush(){
+  if(isIOS() && !isStandalone()){
+    return openModal('فعّل الإشعارات', `
+      <div class="sys-banner">${ic('install')}<div><b>أضف التطبيق للشاشة الرئيسية أول</b><span>الآيفون ما يرسل إشعارات إلا للتطبيق المضاف للشاشة الرئيسية</span></div></div>
+      <div class="rules">
+        <div class="rule"><span class="rule-n">1</span><div><b>اضغط زر المشاركة في سفاري</b><span>المربع اللي فيه سهم لفوق، أسفل الشاشة</span></div></div>
+        <div class="rule"><span class="rule-n">2</span><div><b>اختر «إضافة إلى الشاشة الرئيسية»</b><span>بيظهر باسم Shaheen Solution</span></div></div>
+        <div class="rule"><span class="rule-n">3</span><div><b>افتحه من الشاشة الرئيسية</b><span>وادخل حسابك، واضغط «تفعيل الإشعارات»</span></div></div>
+      </div>`, `<button class="btn dark" onclick="closeModal()">تمام</button>`);
+  }
+  if(!pushSupported()) return toast('المتصفح هذا ما يدعم الإشعارات');
+  const perm = await Notification.requestPermission();
+  if(perm !== 'granted') return toast('ما تم السماح بالإشعارات — فعّلها من إعدادات الجوال');
+  try{ await registerPush(false); }catch(e){ return toast('تعذر تفعيل الإشعارات، جرّب مرة ثانية'); }
+  render();
+}
+function pushBanner(){
+  if(pushOn() || localStorage.getItem('ent.pushHide') === '1') return '';
+  if(!pushSupported() && !isIOS()) return '';
+  return `<div class="card push-cta">${ic('zap')}<div class="push-txt"><b>فعّل الإشعارات</b><span>يوصلك تذكير قبل يوم العمل عن بعد، ولما يكون الانتداب الجاي عليك، ولما تجيك مهمة.</span></div>
+    <button class="btn dark sm" onclick="enablePush()">تفعيل</button><button class="icon-btn sm" onclick="localStorage.setItem('ent.pushHide','1');render()" aria-label="إخفاء">${ic('x','sm')}</button></div>`;
+}
+
 /* ================= SETTINGS ================= */
 function viewSettings(){
   const item = (icon, t, s, fn, cls='') => `<button class="set-item ${cls}" onclick="${fn}"><span class="circ">${ic(icon)}</span><div><b>${t}</b><span>${s}</span></div></button>`;
@@ -1229,6 +1271,7 @@ function viewSettings(){
   <div class="set-grid">
     <div class="card"><div class="card-h"><h3>حسابي</h3></div><div class="set-list">
       ${item('key','تغيير كلمة المرور','حدّث كلمة مرور حسابك','changeMyPassword()')}
+      ${item('zap','الإشعارات', pushOn() ? 'مفعّلة على هذا الجهاز · اضغط لإرسال تجربة' : 'تذكير العمل عن بعد والانتداب والمهام', pushOn() ? "api('push/test',{});toast('أرسلنا إشعار تجربة')" : 'enablePush()')}
       ${item('users','الفريق','بطاقات الموظفين وسجلاتهم',"go('team')")}
       ${item('file','سجل الانتدابات','كل الانتدابات المسجلة',"go('log')")}
       ${deferredPrompt ? item('install','تثبيت التطبيق','أضفه لشاشة الجهاز ويفتح كتطبيق','installApp()') : ''}
@@ -1321,14 +1364,14 @@ function render(){
   ME = USERS.find(x => x.u === (ME && ME.u)) || ME;
   renderHeader(); renderNav();
   const v = $('view');
-  if(VIEW==='overview'){ v.innerHTML = viewOverview(); renderRank(); bindSearch('rankSearch', val => { RANK_Q = val; renderRank(); }); }
+  if(VIEW==='overview'){ v.innerHTML = pushBanner() + viewOverview(); renderRank(); bindSearch('rankSearch', val => { RANK_Q = val; renderRank(); }); }
   else if(VIEW==='log'){ v.innerHTML = viewLog(); renderLogBody(); bindSearch('logSearch', val => { LOG_Q = val; renderLogBody(); }); }
   else if(VIEW==='team') v.innerHTML = viewTeam();
   else if(VIEW==='users' && can.admin()) v.innerHTML = viewUsers();
   else if(VIEW==='manager' && can.admin()) v.innerHTML = viewManager();
   else if(VIEW==='settings') v.innerHTML = viewSettings();
-  else if(VIEW==='remote') v.innerHTML = viewRemote();
-  else if(VIEW==='tasks'){ v.innerHTML = viewTasks(); bindSearch('taskSearch', val => { TASK_Q = val; const p = $('taskSearch').selectionStart; render(); const s = $('taskSearch'); s.focus(); s.setSelectionRange(p,p); }); }
+  else if(VIEW==='remote') v.innerHTML = pushBanner() + viewRemote();
+  else if(VIEW==='tasks'){ v.innerHTML = pushBanner() + viewTasks(); bindSearch('taskSearch', val => { TASK_Q = val; const p = $('taskSearch').selectionStart; render(); const s = $('taskSearch'); s.focus(); s.setSelectionRange(p,p); }); }
   else { VIEW='overview'; return render(); }
   animateIn(v);
   drawAnim();
@@ -1375,6 +1418,7 @@ function boot(){
   VIEW = h || (ME.role === 'admin' ? 'manager' : (ME.role === 'viewer' ? 'tasks' : 'overview'));
   render();
   if(ME.mustChange) changeMyPassword(true);
+  if(pushSupported() && Notification.permission === 'granted' && 'serviceWorker' in navigator) registerPush(true).catch(() => {});
   clearInterval(POLL); POLL = setInterval(() => { if(ME && !document.hidden){ if(syncMeta().dirty.length) schedulePush(); pull(); } }, 15000);
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && ME) pull(); });

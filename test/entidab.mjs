@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import worker from '../lib/app.js';
 import { hashPw } from '../lib/saas/core.js';
+import webpush from 'web-push';
+import { remoteReminders, remoteDay } from '../lib/entidab.js';
+const SENT = []; webpush.sendNotification = async (sub, body) => { SENT.push({ ep: sub.endpoint, ...JSON.parse(body) }); };
 
 // تخزين مؤقت يدعم الكتابة المشروطة مثل Supabase
 function makeKV() {
@@ -122,5 +125,37 @@ ok('تخمين كلمة المرور محدود');
   const b = JSON.parse(env.BOT_KV.m.get('entidab:users')).find((u) => u.u === 'bukhari');
   assert.equal(b.title, 'مدير الصيانة والبلاغات'); assert.equal(b.name, 'محمد عبدالحميد بخاري');
   ok('المسمى الوظيفي لبخاري وشاهين');
+}
+// الإشعارات
+{
+  const tok = (await call('login', { method: 'POST', body: { u: 'talbuqami', p: 'x' } }));
+  // نسوي جلسة مباشرة لحساب موجود
+  const users2 = JSON.parse(env.BOT_KV.m.get('entidab:users'));
+  const tb = users2.find((u) => u.u === 'talbuqami'); tb.pw = await hashPw('Tah-2026-pass'); tb.mustChange = false;
+  const sh = users2.find((u) => u.u === 'shaheen'); sh.pw = await hashPw('Sh-2026-pass');
+  await env.BOT_KV.put('entidab:users', JSON.stringify(users2));
+  const tt = (await call('login', { method: 'POST', body: { u: 'talbuqami', p: 'Tah-2026-pass' } })).j.token;
+  let r2 = await call('push/sub', { method: 'POST', tok: tt, body: { sub: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } } }); assert.equal(r2.s, 400);
+  r2 = await call('push/sub', { method: 'POST', tok: tt, body: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } } } }); assert.equal(r2.s, 200);
+  r2 = await call('push/test', { method: 'POST', tok: tt }); assert.equal(r2.j.sent, 1);
+  ok('الموظف يفعّل الإشعارات، وما ينقبل عنوان إشعارات غريب');
+
+  // عن بعد بكرا: تهاني يومها الثلاثاء في أسبوع 13 ديسمبر
+  const remote = { v: 3, days: [1, 2, 3], start: '2026-12-13', exceptions: {}, members: [{ id: 'RPT-01', name: 'تهاني عاضه البقمي', staffId: 'RPT-01', offset: 1 }] };
+  await env.BOT_KV.put('entidab:remote', JSON.stringify(remote));
+  assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 15))), 2);
+  assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 8))), null);
+  SENT.length = 0;
+  assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 14, 15)), 1); assert.match(SENT[0].title, /عن بعد بكرا/);
+  assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 15, 15)), 0);
+  ok('تذكير العمل عن بعد يوصل لصاحبه بس، قبل يومه بيوم');
+
+  // الدور الجاي
+  await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-01', name: 'أ', active: true }, { id: 'RPT-01', name: 'تهاني', active: true }]));
+  await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-01', 'RPT-01'] }));
+  SENT.length = 0;
+  r2 = await call('items', { method: 'POST', tok: (await call('login', { method: 'POST', body: { u: 'shaheen', p: 'Sh-2026-pass' } })).j.token, body: { key: 'asg', upserts: [{ id: 'z1', staffId: 'TEC-01', round: 1 }] } });
+  assert.equal(r2.s, 200); assert.ok(SENT.some((x) => /الانتداب الجاي عليك/.test(x.title)));
+  ok('اللي عليه الدور الجاي يجيه إشعار');
 }
 console.log(`\nentidab: ${n} passed`);

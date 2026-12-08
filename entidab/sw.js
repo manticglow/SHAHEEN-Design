@@ -1,5 +1,5 @@
 /* نظام الانتداب — service worker (scope /entidab/) */
-const VERSION = 'entidab-v11';
+const VERSION = 'entidab-v12';
 const SHELL = ['/entidab/', '/entidab/styles.css', '/entidab/app.js', '/entidab/manifest.webmanifest',
   '/entidab/icons/icon-192.png', '/entidab/icons/icon-512.png', '/entidab/icons/apple-touch-icon.png'];
 
@@ -48,5 +48,22 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+// إشعارات: تذكير العمل عن بعد، الانتداب الجاي، المهام
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Shaheen Solution', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Shaheen Solution', {
+    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, dir: 'rtl', lang: 'ar',
+    icon: '/entidab/icons/icon-192.png', badge: '/entidab/icons/icon-192.png', data: { url: d.url || '/entidab/' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/entidab/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.includes('/entidab') && 'focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });
