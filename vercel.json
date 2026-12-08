@@ -6,6 +6,16 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "entidab.shaheendesign.sa"
+        }
+      ],
+      "destination": "/entidab/"
+    },
+    {
       "source": "/sahhara",
       "destination": "/sahhara/"
     },
@@ -172,6 +182,17 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/:path((?!entidab|api/entidab).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "entidab.shaheendesign.sa"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
     {
       "source": "/lib/:path*",
       "destination": "/_not-found",
