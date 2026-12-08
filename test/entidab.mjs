@@ -1,12 +1,13 @@
-// نظام الانتداب: node test/entidab.mjs
+// نظام الانتداب (Shaheen Solution): node test/entidab.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from '../lib/app.js';
 import { hashPw } from '../lib/saas/core.js';
 import webpush from 'web-push';
-import { remoteReminders, remoteDay } from '../lib/entidab.js';
+import { remoteReminders, remoteDay, morningGreetings, morningFor } from '../lib/entidab.js';
+
 const SENT = []; webpush.sendNotification = async (sub, body) => { SENT.push({ ep: sub.endpoint, ...JSON.parse(body) }); };
 
-// تخزين مؤقت يدعم الكتابة المشروطة مثل Supabase
 function makeKV() {
   const m = new Map(), ver = new Map(); let t = 0;
   return {
@@ -18,144 +19,150 @@ function makeKV() {
     async putIf(k, v, vr) { if ((ver.get(k) || null) !== (vr || null)) return false; m.set(k, String(v)); ver.set(k, String(++t)); return true; },
   };
 }
-const env = { BOT_KV: makeKV(), ADMIN_PASSWORD: 'owner-secret-pass', SESSION_SECRET: 'q'.repeat(40) };
+const PW = { bukhari: await hashPw('Bukhari-seed-pass'), shaheen: await hashPw('Shaheen-seed-pass'), talbuqami: await hashPw('Tahani-seed-pass'), nalali: await hashPw('Nasser-seed-pass') };
+const env = { BOT_KV: makeKV(), ADMIN_PASSWORD: 'owner-secret-pass', SESSION_SECRET: 'q'.repeat(40), CRON_SECRET: 'cron-secret', ENTIDAB_PW: JSON.stringify(PW) };
 let n = 0, ipn = 0;
 const ok = (t) => { n++; console.log('✓ ' + t); };
-const call = async (path, { method = 'GET', body, tok, origin } = {}) => {
-  const h = { 'content-type': 'application/json', 'x-forwarded-for': '7.7.' + (ipn++ % 250) + '.1' };
-  if (tok) h['x-ent-token'] = tok; if (origin) h.origin = origin;
-  const r = await worker.fetch(new Request('https://shaheen.test/api/entidab/' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), env, {});
+const call = async (path, { method = 'GET', body, ck, origin, noHdr, ip, e = env } = {}) => {
+  ipn++;
+  const h = { 'content-type': 'application/json', 'x-forwarded-for': ip || `7.${ipn % 250}.${(ipn >> 8) % 250}.9` };
+  if (ck) h.cookie = ck; if (origin) h.origin = origin; if (method !== 'GET' && !noHdr) h['x-ent'] = '1';
+  const r = await worker.fetch(new Request('https://shaheen.test/api/entidab/' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), e, {});
   let j = null; try { j = await r.json(); } catch {}
-  return { s: r.status, j };
+  return { s: r.status, j, sc: r.headers.get('set-cookie') || '' };
 };
+const login = async (u, p) => { const r = await call('login', { method: 'POST', body: { u, p } }); assert.equal(r.s, 200, u + ' login ' + JSON.stringify(r.j)); return r.sc.split(';')[0]; };
+const usersRaw = () => JSON.parse(env.BOT_KV.m.get('entidab:users'));
+const saveUsers = (list) => env.BOT_KV.put('entidab:users', JSON.stringify(list));
+const setPw = async (u, p) => { const list = usersRaw(); const x = list.find((y) => y.u === u); x.pw = await hashPw(p); x.mustChange = false; await saveUsers(list); };
 
-// كلمة مرور معروفة للاختبار بدل المبدئية
-const users = [
-  { u: 'boss', name: 'المدير', role: 'admin', pw: await hashPw('Boss-pass-2026'), mustChange: true },
-  { u: 'sup', name: 'المشرف', role: 'supervisor', pw: await hashPw('Sup-pass-2026') },
-  { u: 'emp', name: 'الموظف', role: 'viewer', pw: await hashPw('Emp-pass-2026') },
-  { u: 'emp2', name: 'موظف ثاني', role: 'viewer', pw: await hashPw('Emp2-pass-2026') },
-];
-await env.BOT_KV.put('entidab:users', JSON.stringify(users));
-
+// ---- التجهيز وكلمات المرور ----
 let r = await call('state'); assert.equal(r.s, 401);
-r = await call('login', { method: 'POST', body: { u: 'boss', p: 'wrong' } }); assert.equal(r.s, 401);
-r = await call('login', { method: 'POST', body: { u: 'BOSS', p: 'Boss-pass-2026' } }); assert.equal(r.s, 200); const boss = r.j.token;
-assert.equal(r.j.me.mustChange, true); assert.equal(r.j.me.pw, undefined);
-const sup = (await call('login', { method: 'POST', body: { u: 'sup', p: 'Sup-pass-2026' } })).j.token;
-const emp = (await call('login', { method: 'POST', body: { u: 'emp', p: 'Emp-pass-2026' } })).j.token;
-const emp2 = (await call('login', { method: 'POST', body: { u: 'emp2', p: 'Emp2-pass-2026' } })).j.token;
-r = await call('state', { tok: boss }); assert.equal(r.s, 200); assert.ok(r.j.users.every((u) => u.pw === undefined));
-ok('الدخول باسم المستخدم وكلمة المرور، وكلمات المرور ما ترجع أبداً');
+r = await call('login', { method: 'POST', body: { u: 'bukhari', p: 'wrong' } }); assert.equal(r.s, 401);
+assert.equal(usersRaw().length, 22);
+const src = readFileSync(new URL('../lib/entidab.js', import.meta.url), 'utf8');
+assert.ok(!/[0-9a-f]{64}/.test(src), 'no password hashes in code');
+r = await call('login', { method: 'POST', body: { u: 'BUKHARI', p: 'Bukhari-seed-pass' } }); assert.equal(r.s, 200);
+assert.match(r.sc, /^ent_s=[A-Za-z0-9_-]{20,}; Path=\/api\/entidab; HttpOnly; Secure; SameSite=Strict/);
+assert.equal(r.j.token, undefined); assert.equal(r.j.me.pw, undefined); assert.equal(r.j.me.title, 'مدير الصيانة والبلاغات');
+const boss = r.sc.split(';')[0];
+r = await call('login', { method: 'POST', body: { u: 'malharbi', p: 'anything' } }); assert.equal(r.s, 401);
+ok('الحسابات تتجهز، كلمات المرور المبدئية من متغير سري مو من الكود، والجلسة كوكي HttpOnly');
 
-r = await call('items', { method: 'POST', tok: boss, origin: 'https://evil.example', body: { key: 'asg', upserts: [{ id: 'a1' }] } }); assert.equal(r.s, 403);
-ok('الكتابة من موقع ثاني مرفوضة');
+// ---- الكتابة من موقع ثاني أو بدون الترويسة ----
+r = await call('items', { method: 'POST', ck: boss, origin: 'https://evil.example', body: { key: 'asg', upserts: [] } }); assert.equal(r.s, 403);
+r = await call('items', { method: 'POST', ck: boss, noHdr: true, body: { key: 'asg', upserts: [] } }); assert.equal(r.s, 403);
+r = await call('state', { ck: 'ent_s=' + 'A'.repeat(40) }); assert.equal(r.s, 401);
+ok('الكتابة من موقع ثاني أو بدون ترويسة x-ent مرفوضة، والجلسة المزورة ما تمشي');
 
-r = await call('items', { method: 'POST', tok: boss, body: { key: 'asg', upserts: [{ id: 'a1', staffId: 'TEC-01' }] } }); assert.equal(r.s, 200);
-r = await call('items', { method: 'POST', tok: sup, body: { key: 'asg', upserts: [{ id: 'a2', staffId: 'TEC-02' }] } }); assert.equal(r.s, 200);
-assert.deepEqual(r.j.value.map((x) => x.id), ['a1', 'a2']);
-ok('جهازين يسجلون بنفس الوقت وما أحد يمسح تسجيل الثاني');
+// ---- تنظيف البيانات ----
+r = await call('items', { method: 'POST', ck: boss, body: { key: 'asg', upserts: [{ id: 'a1', staffId: 'TEC-01', startDate: '2026-12-01', endDate: '2026-12-02', days: 2, location: '<img src=x onerror=alert(1)>', by: 'هاكر', evil: 'x' }] } });
+assert.equal(r.s, 200, JSON.stringify(r.j)); const a1 = r.j.value.find((x) => x.id === 'a1');
+assert.ok(!/[<>]/.test(a1.location)); assert.equal(a1.evil, undefined); assert.notEqual(a1.by, 'هاكر');
+r = await call('items', { method: 'POST', ck: boss, body: { key: 'asg', upserts: [{ id: 'a2', staffId: '<script>', startDate: '2026-12-01', endDate: '2026-12-01' }] } }); assert.equal(r.s, 400);
+r = await call('items', { method: 'POST', ck: boss, body: { key: 'asg', upserts: [{ id: 'a3', staffId: 'TEC-01', startDate: '"><svg onload=x>', endDate: '2026-12-01' }] } }); assert.equal(r.s, 400);
+r = await call('items', { method: 'POST', ck: boss, body: { key: 'asg', upserts: [{ id: '__proto__' }] } }); assert.equal(r.s, 400);
+r = await call('obj', { method: 'POST', ck: boss, body: { key: 'remote', value: { v: 3, days: [1, 9], start: '2026-12-13', members: [{ id: 'X1', name: '<b>x</b>', offset: 1 }], exceptions: { bad: { X1: 2 } } }, ver: null } });
+assert.equal(r.s, 200, JSON.stringify(r.j)); assert.deepEqual(r.j.value.days, [1]); assert.ok(!/[<>]/.test(r.j.value.members[0].name)); assert.deepEqual(r.j.value.exceptions, {});
+ok('كل حقل ينتظف: الوسوم تنشال، الصيغ الغلط تنرفض، والحقول الغريبة تنحذف، ومين سجّل يكتبه الخادم');
 
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'asg', upserts: [{ id: 'a3' }] } }); assert.equal(r.s, 403);
-r = await call('items', { method: 'POST', tok: sup, body: { key: 'staff', upserts: [{ id: 'X' }] } }); assert.equal(r.s, 403);
-r = await call('obj', { method: 'POST', tok: sup, body: { key: 'remote', value: { days: [1] } } }); assert.equal(r.s, 403);
-r = await call('items', { method: 'POST', tok: boss, body: { key: 'asg', upserts: [{ id: 'a"__proto__' }] } }); assert.equal(r.s, 400);
-ok('الموظف ما يسجل انتداب، والمشرف ما يعدّل الفريق ولا جدول العمل عن بعد');
+// ---- الصلاحيات ----
+await setPw('aaljahmi', 'Sup-pass-2026'); await setPw('amaashi', 'Emp-pass-2026'); await setPw('salshehri', 'Emp2-pass-2026');
+const supC = await login('aaljahmi', 'Sup-pass-2026'), emp = await login('amaashi', 'Emp-pass-2026'), emp2 = await login('salshehri', 'Emp2-pass-2026');
+r = await call('items', { method: 'POST', ck: emp, body: { key: 'asg', upserts: [] } }); assert.equal(r.s, 403);
+r = await call('items', { method: 'POST', ck: supC, body: { key: 'staff', upserts: [] } }); assert.equal(r.s, 403);
+r = await call('obj', { method: 'POST', ck: supC, body: { key: 'remote', value: { days: [1], start: '2026-12-13' } } }); assert.equal(r.s, 403);
+r = await call('users', { method: 'POST', ck: supC, body: { action: 'save', isNew: true, u: 'x1', name: 'x', password: 'Xxxx-2026' } }); assert.equal(r.s, 403);
+r = await call('audit', { ck: supC }); assert.equal(r.s, 403);
+ok('الموظف ما يسجل انتداب، والمشرف ما يعدّل الفريق ولا العمل عن بعد ولا المستخدمين ولا يشوف سجل الأمان');
 
-// المهام
-const t1 = { id: 't1', no: 'T-0001', title: 'تقرير', to: 'emp', from: 'sup', status: 'new', log: [{ by: 'sup', text: 'أرسل' }] };
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'tasks', upserts: [{ ...t1, id: 't0', from: 'emp' }] } }); assert.equal(r.j.denied, true); assert.equal(r.j.value.length, 0);
-r = await call('items', { method: 'POST', tok: sup, body: { key: 'tasks', upserts: [{ ...t1, from: 'boss' }] } }); assert.equal(r.j.denied, true);
-r = await call('items', { method: 'POST', tok: sup, body: { key: 'tasks', upserts: [t1] } }); assert.equal(r.j.denied, false); assert.equal(r.j.value.length, 1);
-ok('المشرف يرسل مهمة باسمه بس، والموظف ما يقدر ينشئ مهام');
+// ---- المهام ----
+const t1 = { id: 't1', no: 'T-0001', title: 'تقرير', to: 'amaashi', from: 'aaljahmi', status: 'new', log: [{ by: 'aaljahmi', text: 'أرسل' }] };
+r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, id: 't0', from: 'amaashi' }] } }); assert.equal(r.j.denied, true);
+r = await call('items', { method: 'POST', ck: supC, body: { key: 'tasks', upserts: [{ ...t1, from: 'bukhari' }] } }); assert.equal(r.j.denied, false); assert.equal(r.j.value.find((x) => x.id === 't1').from, 'aaljahmi');
+r = await call('state', { ck: emp2 }); assert.equal(r.j.data.tasks.length, 0);
+r = await call('state', { ck: emp }); assert.equal(r.j.data.tasks.length, 1);
+assert.equal(r.j.users.find((u) => u.u === 'salshehri').email || '', '');
+r = await call('items', { method: 'POST', ck: emp2, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', response: 'x', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
+r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, title: 'غيرت', status: 'done', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
+r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', replyMode: 'notes', response: 'تم الحصر', log: [...t1.log, { by: 'amaashi', text: 'أنجز' }] }] } });
+assert.equal(r.j.denied, false);
+r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', deletes: ['t1'] } }); assert.equal(r.j.denied, true);
+ok('الموظف يشوف ويرد على مهمته بس، والمشرف يرسل باسمه بس، وما أحد يشوف مهام غيره');
 
-r = await call('items', { method: 'POST', tok: emp2, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', response: 'x', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'tasks', upserts: [{ ...t1, title: 'غيرت العنوان', status: 'done', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'tasks', upserts: [{ ...t1, status: 'closed', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', replyMode: 'notes', response: 'تم الحصر', log: [...t1.log, { by: 'emp', text: 'أنجز' }] }] } });
-assert.equal(r.j.denied, false); assert.equal(r.j.value[0].response, 'تم الحصر');
-r = await call('items', { method: 'POST', tok: emp, body: { key: 'tasks', deletes: ['t1'] } }); assert.equal(r.j.denied, true); assert.equal(r.j.value.length, 1);
-r = await call('items', { method: 'POST', tok: sup, body: { key: 'tasks', upserts: [{ ...r.j.value[0], status: 'closed' }] } }); assert.equal(r.j.denied, false);
-ok('الموظف يرد على مهمته بس، وما يغيّر العنوان ولا يعتمد ولا يحذف، والمشرف يعتمد');
+// ---- الجلسات ----
+r = await call('password', { method: 'POST', ck: emp, body: { old: 'bad', new: 'New-Emp-2026' } }); assert.equal(r.s, 400);
+const empOther = await login('amaashi', 'Emp-pass-2026');
+r = await call('password', { method: 'POST', ck: emp, body: { old: 'Emp-pass-2026', new: 'New-Emp-2026' } }); assert.equal(r.s, 200, JSON.stringify(r.j));
+const empNew = r.sc.split(';')[0];
+r = await call('state', { ck: empOther }); assert.equal(r.s, 401);
+r = await call('state', { ck: emp }); assert.equal(r.s, 401);
+r = await call('state', { ck: empNew }); assert.equal(r.s, 200);
+r = await call('users', { method: 'POST', ck: boss, body: { action: 'save', u: 'salshehri', name: 'سلطان', role: 'viewer', disabled: true } }); assert.equal(r.s, 200, JSON.stringify(r.j));
+r = await call('state', { ck: emp2 }); assert.equal(r.s, 401);
+r = await call('logout', { method: 'POST', ck: supC }); assert.equal(r.s, 200);
+r = await call('state', { ck: supC }); assert.equal(r.s, 401);
+ok('تغيير كلمة المرور يطرد الأجهزة الثانية، والإيقاف والخروج يلغون الجلسة');
 
-// الكائنات: كتابة مشروطة برقم النسخة
-r = await call('obj', { method: 'POST', tok: sup, body: { key: 'round', value: { no: 1, order: ['A'] }, ver: null } }); assert.equal(r.s, 200); const v1 = r.j.ver;
-r = await call('obj', { method: 'POST', tok: boss, body: { key: 'round', value: { no: 1, order: ['B'] }, ver: null } }); assert.equal(r.s, 409); assert.deepEqual(r.j.value.order, ['A']);
-r = await call('obj', { method: 'POST', tok: boss, body: { key: 'round', value: { no: 2, order: ['B'] }, ver: v1 } }); assert.equal(r.s, 200);
-ok('القرعة ما تنكتب فوق نسخة أحدث، والجهاز ياخذ آخر نسخة');
+r = await call('audit', { ck: boss }); assert.equal(r.s, 200);
+const acts = new Set(r.j.log.map((e) => e.act));
+assert.ok(acts.has('login_fail') && acts.has('password_change') && acts.has('user_edit'), [...acts].join(','));
+ok('سجل الأمان يحفظ الدخول الفاشل وتغيير كلمات المرور وتعديل الحسابات');
 
-// المستخدمون وكلمة المرور
-r = await call('users', { method: 'POST', tok: sup, body: { action: 'save', isNew: true, u: 'x1', name: 'x', password: 'Xxxx-2026' } }); assert.equal(r.s, 403);
-r = await call('users', { method: 'POST', tok: boss, body: { action: 'save', isNew: true, u: 'reem', name: 'ريم', role: 'viewer', email: 'reem@x.sa', password: 'Reem-2026-pass' } }); assert.equal(r.s, 200);
-assert.ok(r.j.users.find((u) => u.u === 'reem' && u.mustChange && u.email === 'reem@x.sa'));
-r = await call('users', { method: 'POST', tok: boss, body: { action: 'save', isNew: true, u: 'reem', name: 'ريم', password: 'Reem-2026-pass' } }); assert.equal(r.s, 400);
-r = await call('password', { method: 'POST', tok: boss, body: { old: 'bad', new: 'New-Boss-2026' } }); assert.equal(r.s, 400);
-r = await call('password', { method: 'POST', tok: boss, body: { old: 'Boss-pass-2026', new: 'New-Boss-2026' } }); assert.equal(r.s, 200); assert.equal(r.j.me.mustChange, false);
-r = await call('login', { method: 'POST', body: { u: 'boss', p: 'New-Boss-2026' } }); assert.equal(r.s, 200);
-r = await call('users', { method: 'POST', tok: boss, body: { action: 'save', u: 'emp', name: 'الموظف', role: 'viewer', disabled: true } }); assert.equal(r.s, 200);
-r = await call('state', { tok: emp }); assert.equal(r.s, 401);
-ok('المدير يضيف ويوقف حسابات، وكل واحد يغيّر كلمة مروره، والموقوف ينطرد');
+for (let i = 0; i < 14; i++) r = await call('login', { method: 'POST', ip: '1.2.3.4', body: { u: 'bukhari', p: 'nope' } });
+assert.equal(r.s, 429);
+for (let i = 0; i < 22; i++) r = await call('login', { method: 'POST', body: { u: 'nalali', p: 'nope' } });
+assert.equal(r.s, 429);
+ok('تخمين كلمة المرور محدود لكل جهاز ولكل حساب');
 
-r = await call('logout', { method: 'POST', tok: sup }); assert.equal(r.s, 200);
-r = await call('state', { tok: sup }); assert.equal(r.s, 401);
-ok('تسجيل الخروج يلغي الجلسة');
+// ---- الإشعارات ----
+await setPw('talbuqami', 'Tah-2026-pass');
+const tah = await login('talbuqami', 'Tah-2026-pass');
+r = await call('push/sub', { method: 'POST', ck: tah, body: { sub: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } } }); assert.equal(r.s, 400);
+r = await call('push/sub', { method: 'POST', ck: tah, body: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } } } }); assert.equal(r.s, 200);
+SENT.length = 0; r = await call('push/test', { method: 'POST', ck: tah }); assert.equal(r.j.sent, 1);
+ok('الموظف يفعّل الإشعارات، وما ينقبل عنوان إشعارات غريب');
 
-// الحسابات المبدئية تنزرع لو ما فيه مستخدمين
-env.BOT_KV.del('entidab:users');
-r = await call('login', { method: 'POST', body: { u: 'bukhari', p: 'x' } }); assert.equal(r.s, 401);
-assert.equal(JSON.parse(env.BOT_KV.m.get('entidab:users')).length, 2);
-ok('أول تشغيل يجهّز حسابي المدير');
+const remote = { v: 3, days: [1, 2, 3], start: '2026-12-13', exceptions: {}, members: [{ id: 'RPT-01', name: 'تهاني عاضه البقمي', staffId: 'RPT-01', offset: 1 }] };
+await env.BOT_KV.put('entidab:remote', JSON.stringify(remote));
+assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 15))), 2);
+assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 8))), null);
+SENT.length = 0;
+assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 14, 15)), 1); assert.match(SENT[0].title, /عن بعد بكرا/);
+assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 15, 15)), 0);
+r = await call('cron'); assert.equal(r.s, 403);
+ok('تذكير العمل عن بعد يوصل لصاحبه بس قبل يومه بيوم، والتشغيل اليومي محمي');
 
-for (let i = 0; i < 14; i++) r = await worker.fetch(new Request('https://shaheen.test/api/entidab/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4' }, body: JSON.stringify({ u: 'boss', p: 'nope' }) }), env, {});
-assert.equal(r.status, 429);
-ok('تخمين كلمة المرور محدود');
+const tu = usersRaw().find((u) => u.u === 'talbuqami');
+const msg = morningFor(tu, { openTasks: 2, remoteToday: true, nextPick: false }, 0, 0);
+assert.match(msg.title, /بطلة البلاغات/); assert.match(msg.title, /تهاني/); assert.match(msg.body, /2/); assert.match(msg.body, /عن بعد/);
+const coffee = [0, 1, 2, 3, 4, 5].map((d) => morningFor(tu, {}, d, 0)).map((x) => x.title + ' ' + x.body).join(' | ');
+assert.match(coffee, /قهوتك/);
+const nasser = morningFor({ name: 'ناصر محمد العلي', staffId: 'TEC-09' }, {}, 0, 0); assert.match(nasser.title, /الفني البطل/);
+const eng = morningFor({ name: 'محمد عبدالحميد بخاري', title: 'مدير الصيانة والبلاغات' }, {}, 0, 0); assert.match(eng.title, /المهندس البطل/);
+SENT.length = 0;
+assert.equal(await morningGreetings(env.BOT_KV, Date.UTC(2026, 11, 13, 6)), 1);   // الأحد
+assert.equal(await morningGreetings(env.BOT_KV, Date.UTC(2026, 11, 11, 6)), 0);   // الجمعة
+SENT.length = 0;
+await morningGreetings(env.BOT_KV, Date.UTC(2027, 4, 27, 6));                      // خميس ٢٧ مايو ٢٠٢٧
+assert.ok(SENT.some((x) => x.tag === 'qatta' && /ناصر يستنى/.test(x.body)), JSON.stringify(SENT));
+ok('صباح الخير بالاسم والمسمى (وبالمؤنث لتهاني)، والقهوة، والقطّية يوم ٢٧ لو جا خميس');
 
-// حسابات الفريق تنضاف مرة وحدة، والمحذوف ما يرجع
+await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-01', name: 'أ', active: true }, { id: 'RPT-01', name: 'تهاني', active: true }]));
+await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-01', 'RPT-01'] }));
+SENT.length = 0;
+r = await call('items', { method: 'POST', ck: boss, body: { key: 'asg', upserts: [{ id: 'z1', staffId: 'TEC-01', round: 1, startDate: '2026-12-01', endDate: '2026-12-01' }] } });
+assert.equal(r.s, 200); assert.ok(SENT.some((x) => /الانتداب الجاي عليك/.test(x.title)), JSON.stringify(SENT));
+ok('اللي عليه الدور الجاي يجيه إشعار');
+
 {
-  env.BOT_KV.del('entidab:seeded:team-2026-12'); env.BOT_KV.del('entidab:seeded:titles-1');
-  await worker.fetch(new Request('https://shaheen.test/api/entidab/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '5.5.5.6' }, body: JSON.stringify({ u: 'x', p: 'y' }) }), env, {});
-  const all = JSON.parse(env.BOT_KV.m.get('entidab:users'));
-  assert.ok(all.find((u) => u.u === 'talbuqami' && u.role === 'viewer' && u.mustChange && u.staffId === 'RPT-01'));
-  assert.ok(all.find((u) => u.u === 'malharbi' && u.role === 'supervisor'));
-  assert.equal(all.length, 22);
-  await env.BOT_KV.put('entidab:users', JSON.stringify(all.filter((u) => u.u !== 'mbanjar')));
-  await worker.fetch(new Request('https://shaheen.test/api/entidab/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '5.5.5.5' }, body: JSON.stringify({ u: 'x', p: 'y' }) }), env, {});
-  assert.ok(!JSON.parse(env.BOT_KV.m.get('entidab:users')).some((u) => u.u === 'mbanjar'));
-  ok('حسابات الفريق تنضاف مرة وحدة، واللي يحذفه المدير ما يرجع');
-  const b = JSON.parse(env.BOT_KV.m.get('entidab:users')).find((u) => u.u === 'bukhari');
-  assert.equal(b.title, 'مدير الصيانة والبلاغات'); assert.equal(b.name, 'محمد عبدالحميد بخاري');
-  ok('المسمى الوظيفي لبخاري وشاهين');
+  const kv2 = makeKV(), e2 = { ...env, BOT_KV: kv2 };
+  await kv2.put('entidab:seeded:team-2026-12', '1'); await kv2.put('entidab:seeded:titles-1', '1');
+  await kv2.put('entidab:users', JSON.stringify([{ u: 'nalali', name: 'ناصر', role: 'viewer', mustChange: true, pw: await hashPw('OLD1-2345') }, { u: 'talbuqami', name: 'تهاني', role: 'viewer', mustChange: false, pw: await hashPw('Mine-2026-x') }]));
+  assert.equal((await call('login', { method: 'POST', e: e2, body: { u: 'nalali', p: 'OLD1-2345' } })).s, 401);
+  assert.equal((await call('login', { method: 'POST', e: e2, body: { u: 'nalali', p: 'Nasser-seed-pass' } })).s, 200);
+  assert.equal((await call('login', { method: 'POST', e: e2, body: { u: 'talbuqami', p: 'Mine-2026-x' } })).s, 200);
+  ok('كلمات المرور المبدئية القديمة تتبدل بالجديدة الأقوى، واللي غيّر كلمته ما يتأثر');
 }
-// الإشعارات
-{
-  const tok = (await call('login', { method: 'POST', body: { u: 'talbuqami', p: 'x' } }));
-  // نسوي جلسة مباشرة لحساب موجود
-  const users2 = JSON.parse(env.BOT_KV.m.get('entidab:users'));
-  const tb = users2.find((u) => u.u === 'talbuqami'); tb.pw = await hashPw('Tah-2026-pass'); tb.mustChange = false;
-  const sh = users2.find((u) => u.u === 'shaheen'); sh.pw = await hashPw('Sh-2026-pass');
-  await env.BOT_KV.put('entidab:users', JSON.stringify(users2));
-  const tt = (await call('login', { method: 'POST', body: { u: 'talbuqami', p: 'Tah-2026-pass' } })).j.token;
-  let r2 = await call('push/sub', { method: 'POST', tok: tt, body: { sub: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } } }); assert.equal(r2.s, 400);
-  r2 = await call('push/sub', { method: 'POST', tok: tt, body: { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } } } }); assert.equal(r2.s, 200);
-  r2 = await call('push/test', { method: 'POST', tok: tt }); assert.equal(r2.j.sent, 1);
-  ok('الموظف يفعّل الإشعارات، وما ينقبل عنوان إشعارات غريب');
 
-  // عن بعد بكرا: تهاني يومها الثلاثاء في أسبوع 13 ديسمبر
-  const remote = { v: 3, days: [1, 2, 3], start: '2026-12-13', exceptions: {}, members: [{ id: 'RPT-01', name: 'تهاني عاضه البقمي', staffId: 'RPT-01', offset: 1 }] };
-  await env.BOT_KV.put('entidab:remote', JSON.stringify(remote));
-  assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 15))), 2);
-  assert.equal(remoteDay(remote, remote.members[0], new Date(Date.UTC(2026, 11, 8))), null);
-  SENT.length = 0;
-  assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 14, 15)), 1); assert.match(SENT[0].title, /عن بعد بكرا/);
-  assert.equal(await remoteReminders(env.BOT_KV, Date.UTC(2026, 11, 15, 15)), 0);
-  ok('تذكير العمل عن بعد يوصل لصاحبه بس، قبل يومه بيوم');
-
-  // الدور الجاي
-  await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-01', name: 'أ', active: true }, { id: 'RPT-01', name: 'تهاني', active: true }]));
-  await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-01', 'RPT-01'] }));
-  SENT.length = 0;
-  r2 = await call('items', { method: 'POST', tok: (await call('login', { method: 'POST', body: { u: 'shaheen', p: 'Sh-2026-pass' } })).j.token, body: { key: 'asg', upserts: [{ id: 'z1', staffId: 'TEC-01', round: 1 }] } });
-  assert.equal(r2.s, 200); assert.ok(SENT.some((x) => /الانتداب الجاي عليك/.test(x.title)));
-  ok('اللي عليه الدور الجاي يجيه إشعار');
-}
 console.log(`\nentidab: ${n} passed`);

@@ -41,7 +41,7 @@ function sha256(str){
 }
 
 /* ================= STORAGE ================= */
-const K_USERS='ent.users', K_STAFF='ent.staff', K_ASG='ent.asg', K_ME='ent.me', K_TOKEN='ent.token';
+const K_USERS='ent.users', K_STAFF='ent.staff', K_ASG='ent.asg', K_ME='ent.me', K_AUTH='ent.auth';
 // local cache; shared keys are synced to the server (/api/entidab) so every device sees the same data
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
@@ -58,7 +58,7 @@ function markDirty(k){ const m = syncMeta(); if(!m.dirty.includes(k)) m.dirty.pu
 let pushTimer = null, pushing = Promise.resolve(), OFFLINE = false, RENDER_PENDING = false;
 async function api(path, body){
   let r;
-  try{ r = await fetch(API + path, { method: body ? 'POST' : 'GET', cache:'no-store', headers:{ 'content-type':'application/json', 'x-ent-token': localStorage.getItem(K_TOKEN) || '' }, body: body ? JSON.stringify(body) : undefined }); }
+  try{ r = await fetch(API + path, { method: body ? 'POST' : 'GET', cache:'no-store', credentials:'same-origin', headers:{ 'content-type':'application/json', 'x-ent':'1' }, body: body ? JSON.stringify(body) : undefined }); }
   catch(e){ setOffline(true); return { s:0, j:{} }; }
   setOffline(false);
   let j = {}; try{ j = await r.json(); }catch(e){}
@@ -125,7 +125,7 @@ function refresh(){
   render();
 }
 function clearSession(){
-  ['ent.token','ent.me','ent.sync','ent.users','ent.staff','ent.asg','ent.tasks','ent.round','ent.remote'].forEach(k => localStorage.removeItem(k));
+  ['ent.token','ent.auth','ent.me','ent.sync','ent.users','ent.staff','ent.asg','ent.tasks','ent.round','ent.remote'].forEach(k => localStorage.removeItem(k));
   ME = null;
 }
 
@@ -280,7 +280,7 @@ function togglePw(id){ const el = $(id); el.type = el.type==='password' ? 'text'
 function dots(n, total, filled){ let h=''; for(let i=0;i<total;i++){ const on = i >= total-filled; h += `<i class="${on ? 'on':''}" style="--i:${on ? i-(total-filled) : 0}"></i>`; } return h; }
 
 /* ================= AUTH ================= */
-function currentUser(){ return localStorage.getItem(K_TOKEN) ? store.get(K_ME, null) : null; }
+function currentUser(){ return localStorage.getItem(K_AUTH) ? store.get(K_ME, null) : null; }
 async function logout(){
   try{ if(pushSupported() && localStorage.getItem('ent.push')){ const reg = await navigator.serviceWorker.getRegistration('/entidab/'); const sub = reg && await reg.pushManager.getSubscription(); if(sub) await api('push/unsub', { endpoint: sub.endpoint }); } }catch(e){}
   localStorage.removeItem('ent.push'); api('logout', {}); clearSession(); showLogin();
@@ -293,7 +293,7 @@ $('loginForm').addEventListener('submit', async e => {
   btn.disabled = false;
   if(r.s !== 200){ $('lgErr').textContent = r.s === 0 ? 'ما فيه اتصال بالإنترنت' : (r.j.error || 'تعذر الدخول'); return; }
   clearSession();
-  localStorage.setItem(K_TOKEN, r.j.token); ME = r.j.me; store.raw(K_ME, ME);
+  localStorage.setItem(K_AUTH, '1'); ME = r.j.me; store.raw(K_ME, ME);
   $('lgPass').value = '';
   await pull();
   boot();
@@ -1169,7 +1169,22 @@ function viewUsers(){
   <div class="card" style="margin-top:16px"><div class="card-h"><h3>الصلاحيات</h3></div>
     <div class="lbl" style="line-height:2"><b style="color:var(--ink)">مدير النظام:</b> كل شيء، بما فيها المستخدمون والفريق ومسح البيانات.<br>
     <b style="color:var(--ink)">مشرف:</b> يرسل مهام عمل للموظفين ويتابعها، ويسجّل الانتدابات.<br>
-    <b style="color:var(--ink)">مسجّل:</b> يسجّل ويعدّل ويحذف الانتدابات.<br><b style="color:var(--ink)">موظف:</b> يستلم المهام ويرد عليها، ويشوف الجداول.</div></div>`;
+    <b style="color:var(--ink)">مسجّل:</b> يسجّل ويعدّل ويحذف الانتدابات.<br><b style="color:var(--ink)">موظف:</b> يستلم المهام ويرد عليها، ويشوف الجداول.</div></div>
+  <div class="card" style="margin-top:16px"><div class="card-h"><h3>${ic('shield','sm')} سجل الأمان</h3><button class="btn light sm" onclick="loadAudit()">${ic('restore','sm')} تحديث</button></div>
+    <div id="auditBox" class="lbl">يحمّل…</div></div>`;
+}
+const AUDIT_ACT = { login:'دخول', login_fail:'محاولة دخول فاشلة', password_change:'غيّر كلمة المرور', user_create:'أضاف مستخدم', user_edit:'عدّل مستخدم', user_reset:'غيّر كلمة مرور مستخدم', user_delete:'حذف مستخدم', delete_asg:'حذف انتدابات', delete_staff:'حذف من الفريق' };
+async function loadAudit(){
+  const box = $('auditBox'); if(!box) return;
+  const r = await api('audit');
+  if(r.s !== 200){ box.textContent = 'تعذر تحميل السجل'; return; }
+  const log = (r.j.log || []).slice(0, 80);
+  if(!log.length){ box.textContent = 'ما فيه أحداث للحين'; return; }
+  box.innerHTML = `<table class="tbl resp"><thead><tr><th>الوقت</th><th>المستخدم</th><th>الحدث</th><th>تفاصيل</th></tr></thead><tbody>${log.map(e => {
+    const d = new Date(e.at); const when = isNaN(d) ? '' : d.toLocaleString('ar-SA-u-nu-latn', { dateStyle:'short', timeStyle:'short' });
+    const bad = e.act === 'login_fail';
+    return `<tr><td class="mono" data-l="الوقت">${esc(when)}</td><td data-l="المستخدم">${esc(uName(e.u) || e.u)}</td><td data-l="الحدث">${bad ? '<span class="tag acc">' : '<span class="tag">'}${esc(AUDIT_ACT[e.act] || e.act)}</span></td><td class="mono" data-l="تفاصيل">${esc([e.target ? uName(e.target) || e.target : '', e.n ? e.n + ' عنصر' : '', e.ip || ''].filter(Boolean).join(' · '))}</td></tr>`;
+  }).join('')}</tbody></table>`;
 }
 function editUser(un){
   const u = un ? USERS.find(x => x.u === un) : null;
@@ -1367,7 +1382,7 @@ function render(){
   if(VIEW==='overview'){ v.innerHTML = pushBanner() + viewOverview(); renderRank(); bindSearch('rankSearch', val => { RANK_Q = val; renderRank(); }); }
   else if(VIEW==='log'){ v.innerHTML = viewLog(); renderLogBody(); bindSearch('logSearch', val => { LOG_Q = val; renderLogBody(); }); }
   else if(VIEW==='team') v.innerHTML = viewTeam();
-  else if(VIEW==='users' && can.admin()) v.innerHTML = viewUsers();
+  else if(VIEW==='users' && can.admin()){ v.innerHTML = viewUsers(); loadAudit(); }
   else if(VIEW==='manager' && can.admin()) v.innerHTML = viewManager();
   else if(VIEW==='settings') v.innerHTML = viewSettings();
   else if(VIEW==='remote') v.innerHTML = pushBanner() + viewRemote();
@@ -1446,6 +1461,6 @@ if('serviceWorker' in navigator && location.protocol !== 'file:'){
 }
 
 (async () => {
-  if(localStorage.getItem(K_TOKEN)){ ME = store.get(K_ME, null); if(ME){ boot(); const ok = await pull(true); if(!ok && !OFFLINE) return; if(syncMeta().dirty.length) schedulePush(); } else showLogin(); }
+  if(localStorage.getItem(K_AUTH)){ ME = store.get(K_ME, null); if(ME){ boot(); const ok = await pull(true); if(!ok && !OFFLINE) return; if(syncMeta().dirty.length) schedulePush(); } else showLogin(); }
   else showLogin();
 })();

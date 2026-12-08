@@ -1,5 +1,5 @@
 /* نظام الانتداب — service worker (scope /entidab/) */
-const VERSION = 'entidab-v12';
+const VERSION = 'entidab-v13';
 const SHELL = ['/entidab/', '/entidab/styles.css', '/entidab/app.js', '/entidab/manifest.webmanifest',
   '/entidab/icons/icon-192.png', '/entidab/icons/icon-512.png', '/entidab/icons/apple-touch-icon.png'];
 
