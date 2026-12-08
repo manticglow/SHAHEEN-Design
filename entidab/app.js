@@ -321,15 +321,21 @@ const NAV_ADMIN = [
   { id:'users', t:'المستخدمون', i:'shield', admin:true },
   { id:'settings', t:'الإعدادات', i:'sliders' }
 ];
+function moreMenu(){
+  const items = [...NAV_MAIN, ...NAV_ADMIN].filter(n => !['overview','tasks','reports'].includes(n.id) && (!n.admin || can.admin()));
+  openModal('القائمة', `<div class="set-list">${items.map(n => `<button class="set-item" onclick="closeModal();go('${n.id}')"><span class="circ">${ic(n.i)}</span><div><b>${n.t}</b></div></button>`).join('')}</div>`, '');
+}
 function renderNav(){
   const badge = n => n.id==='tasks' && myOpenTasks() ? `<span class="nbadge">${myOpenTasks()}</span>` : n.id==='reports' && repBadge() ? `<span class="nbadge">${repBadge()}</span>` : '';
   const link = n => `<a class="${VIEW===n.id?'active':''}" onclick="go('${n.id}')">${ic(n.i)}<span>${n.t}</span>${badge(n)}</a>`;
   $('nav').innerHTML = NAV_MAIN.map(link).join('');
   $('nav2').innerHTML = NAV_ADMIN.filter(n => !n.admin || can.admin()).map(link).join('');
   const b = n => `<a class="${VIEW===n.id?'active':''}" onclick="go('${n.id}')"><span class="bn-i">${ic(n.i)}${badge(n)}</span><span>${n.short || n.t}</span></a>`;
+  const NB = ['overview','tasks','reports'];
+  const moreOn = !NB.includes(VIEW);
   $('bottomnav').innerHTML = b(NAV_MAIN[0]) + b(NAV_MAIN[4]) +
     (can.add() ? `<span class="fab-b" onclick="addAssignment()" role="button" aria-label="تسجيل انتداب">${ic('plus')}</span>` : '') +
-    b(NAV_MAIN[3]) + b(can.admin() ? NAV_ADMIN[0] : NAV_ADMIN[2]);
+    b(NAV_MAIN[5]) + `<a class="${moreOn?'active':''}" onclick="moreMenu()"><span class="bn-i">${ic('menu')}</span><span>المزيد</span></a>`;
   // side CTA = next in line
   const n = systemPick();
   $('sideCta').innerHTML = n ? `<div class="lbl">${ic('zap','sm')} قرعة النظام · الدور ${getRound().no}</div><div class="nm">${esc(n.name)}</div>

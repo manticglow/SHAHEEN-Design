@@ -1,5 +1,5 @@
 /* نظام الانتداب — service worker (scope /entidab/) */
-const VERSION = 'entidab-v15';
+const VERSION = 'entidab-v16';
 const SHELL = ['/entidab/', '/entidab/styles.css', '/entidab/app.js', '/entidab/manifest.webmanifest',
   '/entidab/icons/icon-192.png', '/entidab/icons/icon-512.png', '/entidab/icons/apple-touch-icon.png'];
 
@@ -41,14 +41,11 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Static files: stale-while-revalidate
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(res => {
-      if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+  // Static files: network first so updates show immediately, cache when offline
+  e.respondWith(fetch(req).then(res => {
+    if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+    return res;
+  }).catch(() => caches.match(req)));
 });
 
 // إشعارات: تذكير العمل عن بعد، الانتداب الجاي، المهام
