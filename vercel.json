@@ -183,7 +183,7 @@
   ],
   "redirects": [
     {
-      "source": "/:path((?!entidab|api/entidab).*)",
+      "source": "/:path((?!entidab|api/entidab).+)",
       "has": [
         {
           "type": "host",
