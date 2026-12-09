@@ -76,13 +76,34 @@ r = await call('users', { method: 'POST', ck: supC, body: { action: 'save', isNe
 r = await call('audit', { ck: supC }); assert.equal(r.s, 403);
 ok('الموظف ما يسجل انتداب، والمشرف ما يعدّل الفريق ولا العمل عن بعد ولا المستخدمين ولا يشوف سجل الأمان');
 
+// ---- الموظف يشوف اللي يخصه بس ----
+{
+  await env.BOT_KV.put('entidab:staff', JSON.stringify([{ id: 'TEC-07', name: 'عبدالرحمن معشي', active: true }, { id: 'TEC-03', name: 'سلطان الشهري', active: true }, { id: 'SUP-02', name: 'خطاب', active: true }]));
+  const ul = usersRaw(); ul.find((u) => u.u === 'amaashi').staffId = 'TEC-07'; await saveUsers(ul);
+  await env.BOT_KV.put('entidab:asg', JSON.stringify([{ id: 'x1', staffId: 'TEC-07', round: 1, startDate: '2026-11-01', endDate: '2026-11-01' }, { id: 'x2', staffId: 'TEC-03', startDate: '2026-11-05', endDate: '2026-11-06' }]));
+  await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: ['TEC-07', 'TEC-03', 'SUP-02'] }));
+  await env.BOT_KV.put('entidab:remote', JSON.stringify({ v: 3, days: [1, 2, 3], start: '2026-12-13', members: [{ id: 'TEC-07', staffId: 'TEC-07', name: 'معشي', offset: 0 }, { id: 'TEC-03', staffId: 'TEC-03', name: 'سلطان', offset: 1 }], exceptions: { '2026-12-13': { 'TEC-07': 4, 'TEC-03': 0 } } }));
+  r = await call('state', { ck: emp });
+  const d = r.j.data;
+  assert.deepEqual(d.asg.map((a) => a.id), ['x1']);
+  assert.deepEqual(d.staff.map((x) => x.id), ['TEC-07']);
+  assert.equal(d.round.order, undefined); assert.equal(d.round.next, false); assert.equal(d.round.doneThisRound, true);
+  assert.deepEqual(d.remote.members.map((m) => m.id), ['TEC-07']); assert.deepEqual(d.remote.exceptions, { '2026-12-13': { 'TEC-07': 4 } });
+  assert.ok(!r.j.users.some((u) => u.u === 'salshehri'));                       // زملاؤه ما يطلعون
+  const ul2 = usersRaw(); ul2.find((u) => u.u === 'salshehri').staffId = 'TEC-03'; await saveUsers(ul2);
+  r = await call('state', { ck: emp2 }); assert.equal(r.j.data.round.next, true); assert.deepEqual(r.j.data.asg.map((a) => a.id), ['x2']);
+  r = await call('state', { ck: supC }); assert.equal(r.j.data.asg.length, 2); assert.equal(r.j.data.round.order.length, 3);   // المشرف يشوف الكل
+  await env.BOT_KV.put('entidab:asg', '[]'); await env.BOT_KV.put('entidab:round', JSON.stringify({ no: 1, order: [] }));
+  ok('الموظف يشوف انتداباته ويومه عن بعد بس، ويعرف إذا الدور الجاي عليه، والمشرف والمدير يشوفون الكل');
+}
+
 // ---- المهام ----
 const t1 = { id: 't1', no: 'T-0001', title: 'تقرير', to: 'amaashi', from: 'aaljahmi', status: 'new', log: [{ by: 'aaljahmi', text: 'أرسل' }] };
 r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, id: 't0', from: 'amaashi' }] } }); assert.equal(r.j.denied, true);
 r = await call('items', { method: 'POST', ck: supC, body: { key: 'tasks', upserts: [{ ...t1, from: 'bukhari' }] } }); assert.equal(r.j.denied, false); assert.equal(r.j.value.find((x) => x.id === 't1').from, 'aaljahmi');
 r = await call('state', { ck: emp2 }); assert.equal(r.j.data.tasks.length, 0);
 r = await call('state', { ck: emp }); assert.equal(r.j.data.tasks.length, 1);
-assert.equal(r.j.users.find((u) => u.u === 'salshehri').email || '', '');
+assert.ok(!r.j.users.some((u) => u.u === 'salshehri'));
 r = await call('items', { method: 'POST', ck: emp2, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', response: 'x', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
 r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, title: 'غيرت', status: 'done', log: [...t1.log, {}] }] } }); assert.equal(r.j.denied, true);
 r = await call('items', { method: 'POST', ck: emp, body: { key: 'tasks', upserts: [{ ...t1, status: 'done', replyMode: 'notes', response: 'تم الحصر', log: [...t1.log, { by: 'amaashi', text: 'أنجز' }] }] } });

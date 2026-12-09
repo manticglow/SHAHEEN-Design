@@ -134,7 +134,8 @@ const can = {
   add:   () => ME && ['admin','supervisor','editor'].includes(ME.role),
   del:   () => ME && ['admin','supervisor','editor'].includes(ME.role),
   admin: () => ME && ME.role==='admin',
-  task:  () => ME && ['admin','supervisor'].includes(ME.role)
+  task:  () => ME && ['admin','supervisor'].includes(ME.role),
+  all:   () => ME && ME.role !== 'viewer'   // يشوف بيانات الفريق كامل
 };
 
 const DEFAULT_STAFF = [
@@ -160,7 +161,7 @@ const DEFAULT_STAFF = [
 
 function seed(){
   // first admin login sets up the team on the server; everyone else sees the defaults until then
-  if(!store.get(K_STAFF)){ if(ME && ME.role === 'admin') store.set(K_STAFF, DEFAULT_STAFF); else store.raw(K_STAFF, DEFAULT_STAFF); }
+  if(!store.get(K_STAFF)){ if(ME && ME.role === 'admin') store.set(K_STAFF, DEFAULT_STAFF); else store.raw(K_STAFF, can.all() ? DEFAULT_STAFF : []); }
   if(!store.get(K_ASG)) store.raw(K_ASG, []);
 }
 
@@ -213,6 +214,7 @@ function rndInt(n){ if(n <= 1) return 0; const lim = Math.floor(4294967296 / n) 
 function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = rndInt(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; }
 function newRound(no){ return { no, order: shuffle(activeStaff().map(s=>s.id)), startedAt: new Date().toISOString() }; }
 function getRound(){
+  if(!can.all()){ const r = store.get(K_ROUND) || {}; return { no:r.no||1, order:[], remaining:[], done:[], next:!!r.next, doneThisRound:!!r.doneThisRound }; }
   const act = activeStaff().map(s => s.id);
   let r = store.get(K_ROUND); const before = JSON.stringify(r);
   if(r && !Array.isArray(r.order) && Array.isArray(r.remaining)) r = { no:r.no, order:(r.done||[]).concat(r.remaining), startedAt:r.startedAt };
@@ -322,13 +324,13 @@ const NAV_ADMIN = [
   { id:'settings', t:'الإعدادات', i:'sliders' }
 ];
 function moreMenu(){
-  const items = [...NAV_MAIN, ...NAV_ADMIN].filter(n => !['overview','tasks','reports'].includes(n.id) && (!n.admin || can.admin()));
+  const items = [...NAV_MAIN, ...NAV_ADMIN].filter(n => !['overview','tasks','reports'].includes(n.id) && (!n.admin || can.admin()) && (can.all() || n.id !== 'team'));
   openModal('القائمة', `<div class="set-list">${items.map(n => `<button class="set-item" onclick="closeModal();go('${n.id}')"><span class="circ">${ic(n.i)}</span><div><b>${n.t}</b></div></button>`).join('')}</div>`, '');
 }
 function renderNav(){
   const badge = n => n.id==='tasks' && myOpenTasks() ? `<span class="nbadge">${myOpenTasks()}</span>` : n.id==='reports' && repBadge() ? `<span class="nbadge">${repBadge()}</span>` : '';
   const link = n => `<a class="${VIEW===n.id?'active':''}" onclick="go('${n.id}')">${ic(n.i)}<span>${n.t}</span>${badge(n)}</a>`;
-  $('nav').innerHTML = NAV_MAIN.map(link).join('');
+  $('nav').innerHTML = NAV_MAIN.filter(n => can.all() || n.id !== 'team').map(link).join('');
   $('nav2').innerHTML = NAV_ADMIN.filter(n => !n.admin || can.admin()).map(link).join('');
   const b = n => `<a class="${VIEW===n.id?'active':''}" onclick="go('${n.id}')"><span class="bn-i">${ic(n.i)}${badge(n)}</span><span>${n.short || n.t}</span></a>`;
   const NB = ['overview','tasks','reports'];
@@ -336,7 +338,10 @@ function renderNav(){
   $('bottomnav').innerHTML = b(NAV_MAIN[0]) + b(NAV_MAIN[4]) +
     (can.add() ? `<span class="fab-b" onclick="addAssignment()" role="button" aria-label="تسجيل انتداب">${ic('plus')}</span>` : '') +
     b(NAV_MAIN[5]) + `<a class="${moreOn?'active':''}" onclick="moreMenu()"><span class="bn-i">${ic('menu')}</span><span>المزيد</span></a>`;
-  // side CTA = next in line
+  // side CTA = next in line (الموظف يشوف حالته هو بس)
+  if(!can.all()){ const r = getRound();
+    $('sideCta').innerHTML = `<div class="lbl">${ic('zap','sm')} قرعة النظام</div><div class="nm">${r.next ? 'الانتداب الجاي عليك' : r.doneThisRound ? 'انتدبت في هذا الدور' : 'الدور الجاي مو عليك'}</div>`
+      + (deferredPrompt ? `<button class="btn light sm" onclick="installApp()">${ic('install','sm')} تثبيت التطبيق</button>` : ''); return; }
   const n = systemPick();
   $('sideCta').innerHTML = n ? `<div class="lbl">${ic('zap','sm')} قرعة النظام · الدور ${getRound().no}</div><div class="nm">${esc(n.name)}</div>
     <span class="pill-acc">تبقى ${getRound().remaining.length} في الدور</span>
@@ -539,12 +544,12 @@ function renderRank(){
 
 /* ================= LOG ================= */
 function viewLog(){
-  return pageHead('سجل الانتدابات', 'سجل الانتدابات',
+  return pageHead(can.all() ? 'سجل الانتدابات' : 'انتداباتي', 'سجل الانتدابات',
     periodSeg() + (can.add() ? `<button class="btn dark" onclick="addAssignment()">${ic('plus','sm')} تسجيل انتداب</button>` : '')) + `
   <div class="card flat-m">
     <div class="rank-tools">
       <label class="search">${ic('search','sm')}<input id="logSearch" placeholder="ابحث بالاسم أو الموقع أو السبب..." value="${esc(LOG_Q)}"></label>
-      <div class="chips">${ROLE_CHIPS.map(([k,t]) => `<button class="${LOG_FILTER===k?'on':''}" onclick="LOG_FILTER='${k}';render()">${t}</button>`).join('')}</div>
+      ${can.all() ? `<div class="chips">${ROLE_CHIPS.map(([k,t]) => `<button class="${LOG_FILTER===k?'on':''}" onclick="LOG_FILTER='${k}';render()">${t}</button>`).join('')}</div>` : ''}
       <button class="btn light sm" onclick="exportCSV()">${ic('download','sm')} Excel</button>
     </div>
     <div id="logBody"></div>
@@ -842,6 +847,7 @@ function remoteDefault(){
 function remoteSave_(c){ if(can.admin()) store.set(K_REMOTE, c); else store.raw(K_REMOTE, c); }
 function remoteCfg(){
   let c = store.get(K_REMOTE);
+  if(!can.all()){ c = c && Array.isArray(c.members) ? c : { v:3, days:[1,2,3], start:PLAN_START, members:[], exceptions:{} }; c.exceptions = c.exceptions || {}; return c; }
   if(c && c.v === 2){ c.start = PLAN_START; c.v = 3; remoteSave_(c); }
   if(!c || !Array.isArray(c.members) || c.v !== 3){ c = remoteDefault(); remoteSave_(c); }
   let linked = false;
@@ -1160,6 +1166,61 @@ function taskReopen(id){
 }
 function taskDelete(id){ if(!confirm('حذف المهمة نهائياً؟')) return; saveTasks(getTasks().filter(t => t.id !== id)); closeModal(); render(); toast('تم الحذف'); }
 
+
+
+/* ================= EMPLOYEE (viewer): own data only ================= */
+function myMember(){ const c = remoteCfg(); return c.members.find(m => (ME.staffId && (m.staffId === ME.staffId || m.id === ME.staffId)) || m.name === ME.name) || null; }
+function myRemoteWeeks(n = 8){
+  const c = remoteCfg(), m = myMember(); if(!m) return [];
+  const out = []; let base = sundayOf(new Date());
+  for(let i = 0; i < n; i++){
+    const sun = addDays(base, i*7), r = remoteDayOf(c, m, sun);
+    if(r.before){ n++; if(n > 40) break; continue; }
+    if(r.day === null || r.day === undefined) continue;
+    out.push({ date: addDays(sun, r.day), day: r.day, ex: r.ex, sun });
+  }
+  return out;
+}
+function viewMine(){
+  const r = getRound(), mine = ASG.slice().sort((a,b) => (b.startDate||'').localeCompare(a.startDate||''));
+  const days = mine.reduce((n,a) => n + (+a.days||0), 0), last = mine[0];
+  const wk = myRemoteWeeks(6), next = wk.find(w => isoOf(w.date) >= today());
+  const isToday = next && isoOf(next.date) === today();
+  const open = getTasks().filter(t => t.to === ME.u && (t.status === 'new' || t.status === 'progress')).length;
+  const hero = r.next
+    ? { cls:'on', t:'الانتداب الجاي عليك', s:'حسب قرعة النظام، أنت التالي في هذا الدور. المدير بيسجل لك الانتداب القادم.' }
+    : r.doneThisRound ? { cls:'', t:'انتدبت في هذا الدور', s:'دورك يرجع في الدور الجاي بعد ما ينتدب الجميع.' }
+    : { cls:'', t:'الدور الجاي مو عليك', s:'يوصلك إشعار أول ما يصير الانتداب الجاي عليك.' };
+  return pageHead('مساحتي', 'مساحتي') + `
+  <div class="card mine-hero ${hero.cls}">
+    <span class="tag dark sys-tag">${ic('zap','sm')} قرعة النظام · الدور ${r.no}</span>
+    <h2>${hero.t}</h2><p>${hero.s}</p>
+  </div>
+  <div class="kpis tk">
+    ${kpi('file','انتداباتي', mine.length, 'الكل')}
+    ${kpi('calendar','أيام الانتداب', days, daysWord(days))}
+    ${kpi('house','يومي عن بعد', next ? (isToday ? 'اليوم' : DAYS_AR[next.day]) : '—', next ? fmt(isoOf(next.date)) : 'ما فيه يوم مجدول')}
+    ${kpi('check','مهامي المفتوحة', open, open ? 'تحتاج رد' : 'ما عليك شي', '', open ? 'warn' : '')}
+  </div>
+  <div class="g2">
+    <div class="card"><div class="card-h"><h3>${ic('house','sm')} أيامي عن بعد</h3><button class="btn light sm" onclick="go('remote')">الجدول</button></div>
+      ${wk.length ? `<div class="my-weeks">${wk.map(w => `<div class="mw ${isoOf(w.date)===today()?'today':''}"><b>${DAYS_AR[w.day]}</b><span>${fmt(isoOf(w.date))}</span>${w.ex ? '<span class="tag">استثناء</span>' : ''}</div>`).join('')}</div>` : '<div class="lbl">ما لك أيام عمل عن بعد في الجدول</div>'}
+    </div>
+    <div class="card"><div class="card-h"><h3>${ic('file','sm')} آخر انتداباتي</h3><button class="btn light sm" onclick="go('log')">الكل</button></div>
+      ${mine.length ? `<div class="my-weeks">${mine.slice(0,5).map(a => `<div class="mw"><b>${esc(a.location || '')}</b><span>${fmt(a.startDate)}${a.endDate && a.endDate !== a.startDate ? ' – ' + fmt(a.endDate) : ''} · ${a.days || 1} ${daysWord(+a.days || 1)}</span></div>`).join('')}</div>` : '<div class="lbl">ما سجّل لك انتداب للحين</div>'}
+    </div>
+  </div>
+  ${last ? '' : ''}`;
+}
+function viewMyRemote(){
+  const wk = myRemoteWeeks(10), m = myMember();
+  return pageHead('أيامي عن بعد', 'العمل عن بعد') + `
+  <div class="sys-banner">${ic('house')}<div><b>جدولك أنت بس</b><span>يوم واحد عن بعد كل أسبوع، ويتنقل بين الاثنين والثلاثاء والأربعاء. يوصلك تذكير قبل يومك بيوم.</span></div></div>
+  <div class="card" style="margin-top:14px">${!m ? '<div class="empty">' + ic('house','lg') + '<h4>ما لك أيام عمل عن بعد</h4><div>لو تتوقع إن لك أيام، كلّم المدير</div></div>' : `
+    <div class="my-weeks big">${wk.map(w => { const iso = isoOf(w.date), past = iso < today();
+      return `<div class="mw ${iso===today()?'today':''} ${past?'past':''}"><b>${DAYS_AR[w.day]}</b><span>${fmt(iso)}</span><span class="lbl">أسبوع ${fmtShort(w.sun)}</span>${w.ex ? '<span class="tag">استثناء من المدير</span>' : ''}${iso===today() ? '<span class="tag tdone">اليوم</span>' : ''}</div>`; }).join('')}</div>`}
+  </div>`;
+}
 
 /* ================= REMOTE-DAY REPORTS ================= */
 const K_REPORTS = 'ent.reports';
@@ -1519,7 +1580,10 @@ function render(){
   ME = USERS.find(x => x.u === (ME && ME.u)) || ME;
   renderHeader(); renderNav();
   const v = $('view');
-  if(VIEW==='overview'){ v.innerHTML = pushBanner() + viewOverview(); renderRank(); bindSearch('rankSearch', val => { RANK_Q = val; renderRank(); }); }
+  if(!can.all() && VIEW==='team') VIEW = 'overview';
+  if(VIEW==='overview' && !can.all()) v.innerHTML = pushBanner() + viewMine();
+  else if(VIEW==='remote' && !can.all()) v.innerHTML = pushBanner() + viewMyRemote();
+  else if(VIEW==='overview'){ v.innerHTML = pushBanner() + viewOverview(); renderRank(); bindSearch('rankSearch', val => { RANK_Q = val; renderRank(); }); }
   else if(VIEW==='log'){ v.innerHTML = viewLog(); renderLogBody(); bindSearch('logSearch', val => { LOG_Q = val; renderLogBody(); }); }
   else if(VIEW==='team') v.innerHTML = viewTeam();
   else if(VIEW==='users' && can.admin()){ v.innerHTML = viewUsers(); loadAudit(); }
@@ -1569,10 +1633,14 @@ window.addEventListener('hashchange', () => { const h = location.hash.replace('#
 function boot(){
   ME = currentUser();
   if(!ME){ showLogin(); return; }
+  if(localStorage.getItem('ent.scope') !== '2' && !(syncMeta().dirty || []).length){ // كل جهاز يبدأ من نسخة الخادم بعد تحديث الصلاحيات
+    ['ent.asg','ent.staff','ent.round','ent.remote','ent.tasks','ent.reports','ent.users','ent.sync'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('ent.scope','2');
+  }
   seed(); loadAll();
   $('login').hidden = true; $('app').hidden = false;
   const h = location.hash.replace('#','');
-  VIEW = h || (ME.role === 'admin' ? 'manager' : (ME.role === 'viewer' ? 'tasks' : 'overview'));
+  VIEW = h || (ME.role === 'admin' ? 'manager' : 'overview');
   render();
   if(ME.mustChange) changeMyPassword(true);
   if(pushSupported() && Notification.permission === 'granted' && 'serviceWorker' in navigator) registerPush(true).catch(() => {});
