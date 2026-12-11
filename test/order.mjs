@@ -18,4 +18,14 @@ assert.equal((await post({ id: 'SD-261202-ZZ9Z', name: 'نورة' }, { origin: '
 for (let i = 0; i < 6; i++) await post({ id: 'SD-261202-Q' + 'ABCDEFGH'[i] + 'ZZ', name: 'سارة' }, { 'x-real-ip': '1.2.3.4' });
 assert.equal((await post({ id: 'SD-261202-QXZZ', name: 'سارة' }, { 'x-real-ip': '1.2.3.4' })).s, 429);
 ok('الطلب يحتاج رقم صحيح ومن نفس الموقع، ومحدود لكل جهاز');
+r = await post({ id: 'SD-261202-TT3K', name: 'خالد', phone: '0551112222', services: ['نظام إدارة الموظفين'], ref: { r: 'www.tiktok.com', s: '', l: '/hr' } });
+assert.equal(r.s, 200); let a = await env.BOT_KV.get('lead:SD-261202-TT3K', 'json'); assert.equal(a.channel, 'tiktok'); assert.equal(a.landing, '/hr');
+r = await post({ id: 'SD-261202-GG4K', name: 'منى', ref: { r: 'l.instagram.com', s: 'google', l: '/<script>' } });
+a = await env.BOT_KV.get('lead:SD-261202-GG4K', 'json'); assert.equal(a.channel, 'google', 'utm_source wins'); assert.ok(!a.landing || !/[<>]/.test(a.landing));
+r = await post({ id: 'SD-261202-DD5K', name: 'هند', ref: { r: 'www.shaheendesign.sa', l: '/' } });
+assert.equal((await env.BOT_KV.get('lead:SD-261202-DD5K', 'json')).channel, 'direct');
+r = await post({ id: 'SD-261202-AI6K', name: 'سعد', ref: { r: 'chatgpt.com', l: '/salla' } });
+assert.equal((await env.BOT_KV.get('lead:SD-261202-AI6K', 'json')).channel, 'ai');
+assert.equal((await env.BOT_KV.get('lead:SD-261202-AB2C', 'json')).channel, undefined, 'old clients without ref keep working');
+ok('الطلب يحفظ مصدره (تيك توك، قوقل، الذكاء الاصطناعي، مباشر) وأول صفحة دخلها');
 console.log(`\norder: ${n} passed`);
